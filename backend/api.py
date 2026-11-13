@@ -87,6 +87,10 @@ app.add_middleware(
     allow_origins=origenes,
     allow_methods=["GET", "POST", "OPTIONS"],
     allow_headers=["Content-Type"],
+    # expose_headers: por defecto el navegador oculta a JavaScript las cabeceras
+    # de una respuesta de otro origen (5500 -> 8001). Retry-After (en el 429 del
+    # chat) debe ser legible para que la pantalla diga cuanto esperar.
+    expose_headers=["Retry-After"],
     allow_credentials=False,
 )
 
