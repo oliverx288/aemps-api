@@ -1,10 +1,11 @@
 <!DOCTYPE html>
 <!--
-  index.html - Estructura de la web (una sola página, dos vistas: portada con buscador y detalle).
+  index.html - Estructura de la web (una sola página, tres vistas: portada con buscador, detalle y asistente).
   - El diseño (versión 2.0) está en docs/DISENO.md y los valores (colores, tamaños) en tokens.css.
   - Los datos de la API se pintan desde js/app.js SOLO con textContent (nunca innerHTML).
   - La vista que no toca se oculta con el atributo "hidden".
   - Antes de la primera búsqueda la zona "Resultados" también está oculta (portada limpia).
+  - La vista del Asistente (chat) se pinta desde js/asistente.js, también solo con textContent.
 -->
 <html lang="es">
 <head>
@@ -30,9 +31,10 @@
         <p class="cabecera__subtitulo">Información oficial de la Agencia Española de Medicamentos y Productos Sanitarios (AEMPS)</p>
       </div>
       <nav aria-label="Principal">
-        <!-- El Asistente (chatbot) se añadirá cuando la API deje de responder 501 -->
+        <!-- aria-current="page" lo pone app.js según la vista (en mostrarRuta) -->
         <ul class="nav">
-          <li><a href="#/">Buscador</a></li>
+          <li><a id="enlace-buscador" href="#/">Buscador</a></li>
+          <li><a id="enlace-asistente" href="#/asistente">Asistente</a></li>
         </ul>
       </nav>
     </div>
@@ -155,9 +157,76 @@
 
     <!-- ================= VISTA 2: detalle de un problema ================= -->
     <section id="vista-detalle" aria-labelledby="titulo-detalle" hidden>
-      <p><a id="enlace-volver" class="volver" href="#/"><span aria-hidden="true">&larr;</span> Volver al listado</a></p>
+      <p><a id="enlace-volver" class="volver" href="#/"><span aria-hidden="true">&larr;</span> <span id="enlace-volver-texto">Volver al listado</span></a></p>
       <h1 id="titulo-detalle" tabindex="-1">Problema de suministro</h1>
       <div id="contenido-detalle"></div>
+    </section>
+
+
+    <!-- ================= VISTA 3: asistente (chat sin IA) - DISENO.md 8.3 ================= -->
+    <section id="vista-asistente" aria-labelledby="titulo-asistente" hidden>
+      <div class="asistente">
+        <h1 id="titulo-asistente" class="asistente__titulo" tabindex="-1">Pregunte al asistente</h1>
+        <p class="asistente__intro">Consulta los problemas de suministro de medicamentos ya cargados.</p>
+
+        <!-- Aviso permanente (DISENO.md 8.3.5): sin botón de cerrar. La fecha la rellena asistente.js
+             con la misma que el pie; si no se puede obtener, el paréntesis se omite. -->
+        <div class="aviso-asistente">
+          <span class="aviso-asistente__icono" aria-hidden="true">i</span>
+          <div>
+            <p class="aviso-asistente__titulo">Qué es y qué no es este asistente</p>
+            <p class="aviso-asistente__texto">Este asistente consulta los datos oficiales de la AEMPS sobre problemas de suministro de medicamentos que ya están cargados en esta web<span id="aviso-fecha"></span>. Solo responde con esos datos, con reglas fijas y sin inteligencia artificial. No es un médico: no da consejos médicos ni dosis. Ante cualquier duda sobre su medicamento, consulte a su médico o farmacéutico. Sus preguntas no se guardan en su navegador y el servidor tampoco registra el texto de sus preguntas.</p>
+          </div>
+        </div>
+
+        <section id="seccion-conversacion" class="conversacion-zona" aria-labelledby="titulo-conversacion" aria-busy="false">
+          <h2 id="titulo-conversacion" class="solo-lector">Conversación</h2>
+          <!-- Visible solo con foco. Es un enlace, pero NO cambia la dirección (asistente.js lo intercepta) -->
+          <a id="saltar-campo" class="saltar-campo" href="#mensaje">Ir al campo de mensaje</a>
+
+          <!-- Bienvenida: NO es role="log" (así el saludo no se anuncia como respuesta nueva) -->
+          <div id="bienvenida" class="bienvenida">
+            <p class="bienvenida__texto">Hola. Puedo decirle qué problemas de suministro hay en la base de datos de la AEMPS: por ejemplo, si hay problemas con un medicamento o cuántos hay activos. Pregúnteme lo que quiera saber o elija una de estas preguntas:</p>
+            <ul id="ejemplos-bienvenida" class="ejemplos__lista ejemplos__lista--chat" aria-label="Preguntas de ejemplo"></ul>
+          </div>
+
+          <!-- ÚNICA región viva del chat. Debe existir VACÍA desde la carga: una región viva
+               que se crea ya con contenido no se anuncia. Cada mensaje es un <li>. -->
+          <ol id="conversacion" class="conversacion" role="log" aria-live="polite" aria-atomic="false" aria-label="Mensajes de la conversación"></ol>
+
+          <!-- Fuera del log: "Buscando..." (role="status") y las cajas de error del sistema (role="alert") -->
+          <div id="zona-sistema" class="zona-sistema"></div>
+        </section>
+
+        <!-- Texto que solo oye el lector de pantalla (vacías desde la carga, para que se anuncien) -->
+        <p id="anuncio-limite" class="solo-lector" role="status"></p>
+        <p id="anuncio-borrado" class="solo-lector" role="status"></p>
+
+        <div id="fila-ejemplos" class="ejemplos ejemplos--chat" hidden>
+          <p id="ejemplos-chat-titulo" class="ejemplos__titulo">Pruebe con:</p>
+          <ul id="ejemplos-fila" class="ejemplos__lista ejemplos__lista--chat" aria-labelledby="ejemplos-chat-titulo"></ul>
+        </div>
+
+        <!-- Intro envía de forma nativa (es un <input> dentro de un <form>). Sin maxlength: el texto
+             no se corta en silencio, se avisa. novalidate: validamos nosotros, con mensajes en español. -->
+        <form id="formulario-chat" class="formulario-chat" novalidate>
+          <label for="mensaje" class="etiqueta">Escriba su pregunta</label>
+          <p id="ayuda-mensaje" class="ayuda">Por ejemplo: ¿Hay problemas con el ibuprofeno?</p>
+          <p id="error-mensaje" class="error-campo" role="alert" hidden>
+            <span aria-hidden="true" class="error-campo__icono">!</span>
+            <span id="error-mensaje-texto"></span>
+          </p>
+          <div class="formulario-chat__fila">
+            <input type="text" id="mensaje" name="mensaje" class="campo-mensaje" autocomplete="off" enterkeyhint="send"
+                   aria-describedby="ayuda-mensaje contador-mensaje error-mensaje">
+            <button type="submit" id="boton-enviar" class="boton boton--primario boton--grande">Enviar</button>
+          </div>
+          <!-- No es región viva: no se lee carácter a carácter (el aviso de "quedan 30" va en #anuncio-limite) -->
+          <p id="contador-mensaje" class="contador-mensaje">0 de 300 caracteres</p>
+        </form>
+
+        <button type="button" id="boton-borrar" class="boton boton--secundario boton--borrar" hidden>Borrar la conversación</button>
+      </div>
     </section>
 
   </main>
@@ -169,6 +238,8 @@
     </div>
   </footer>
 
+  <!-- Orden importante: asistente.js usa funciones de app.js (el, vaciar, crearMensaje...) -->
   <script src="js/app.js"></script>
+  <script src="js/asistente.js"></script>
 </body>
 </html>

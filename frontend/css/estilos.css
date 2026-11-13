@@ -587,3 +587,224 @@ input[type="radio"] {
   .insignia, .chip-tipo, .tarjeta, .panel-buscador { border-color: CanvasText; }
   .insignia--vencido { border-color: CanvasText; border-style: dashed; }
 }
+
+/* ==========================================================================
+   ASISTENTE (chat sin IA) - DISENO.md 8.3 y 10.8
+   Todos los valores salen de tokens.css (variables --chat-*): aquí no hay colores nuevos.
+   Móvil primero; los @media de este bloque amplían.
+   ========================================================================== */
+
+/* Cabecera: la página actual lleva subrayado GRUESO además de aria-current (no solo color) */
+.nav a[aria-current="page"] {
+  text-decoration-thickness: 0.25rem;
+  text-underline-offset: 0.3rem;
+}
+
+/* Columna central de la conversación (768 px) dentro del contenido de 960 px */
+.asistente { max-width: var(--chat-ancho); margin-inline: auto; }
+
+.asistente__titulo {
+  font-size: 2.25rem; /* 36 px en móvil */
+  font-weight: var(--peso-extra);
+  line-height: var(--interlineado-hero);
+  letter-spacing: var(--espaciado-hero);
+  margin-bottom: var(--espacio-3);
+}
+.asistente__intro { font-size: var(--texto-base); color: var(--color-texto-suave); margin-bottom: var(--espacio-5); }
+
+/* Aviso permanente: fondo de realce, borde izquierdo de 6 px, icono "i" y encabezado en negrita */
+.aviso-asistente {
+  display: flex;
+  gap: var(--espacio-3);
+  align-items: flex-start;
+  background: var(--chat-aviso-fondo);
+  color: var(--chat-aviso-texto);
+  border: var(--borde-grosor) solid transparent; /* se ve solo en alto contraste */
+  border-left: 0.375rem solid var(--color-primario);
+  border-radius: var(--radio-md);
+  padding: var(--espacio-4);
+  margin-bottom: var(--espacio-5);
+}
+.aviso-asistente p { margin: 0; max-width: none; }
+.aviso-asistente .aviso-asistente__titulo { font-weight: var(--peso-negrita); margin-bottom: var(--espacio-2); }
+.aviso-asistente__icono,
+.icono-i {
+  flex: none;
+  display: inline-grid;
+  place-content: center;
+  width: 1.5rem; height: 1.5rem;
+  border-radius: 50%;
+  background: var(--color-primario);
+  color: var(--color-sobre-primario);
+  font-size: var(--texto-xs);
+  font-weight: var(--peso-extra);
+  font-style: italic;
+  line-height: 1;
+}
+
+/* Enlace "Ir al campo de mensaje": invisible hasta recibir el foco (como "Saltar al contenido") */
+.saltar-campo:not(:focus) {
+  position: absolute;
+  width: 1px; height: 1px;
+  margin: -1px; padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.saltar-campo:focus {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--objetivo-minimo);
+  margin-bottom: var(--espacio-3);
+  font-weight: var(--peso-semi);
+}
+
+.conversacion-zona > h2 { margin: 0; } /* h2 solo para lectores: no ocupa sitio */
+
+/* Bienvenida: tarjeta de superficie. No es burbuja ni va dentro de la región viva */
+.bienvenida {
+  background: var(--color-superficie);
+  border: var(--borde-grosor) solid var(--color-borde-suave);
+  border-radius: var(--radio-lg);
+  padding: var(--espacio-5);
+  margin-bottom: var(--espacio-4);
+}
+.bienvenida[hidden] { display: none; }
+.bienvenida__texto { margin-bottom: var(--espacio-4); }
+
+/* Conversación: SIN scroll propio ni altura fija; es toda la página la que se desplaza */
+.conversacion {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-4);
+}
+.conversacion > li:last-child { margin-bottom: var(--espacio-4); }
+
+/* Burbuja. Quién habla se distingue por 5 señales: nombre, icono, lado, esquina recta y borde */
+.mensaje-chat {
+  max-width: min(var(--chat-burbuja-ancho), calc(100% - var(--espacio-4)));
+  padding: var(--espacio-4);
+  border: var(--borde-grosor) solid;
+  overflow-wrap: anywhere;
+}
+.mensaje-chat--usuario {
+  align-self: flex-end;
+  background: var(--chat-usuario-fondo);
+  color: var(--chat-usuario-texto);
+  border-color: var(--chat-usuario-borde);
+  /* arriba-izq, arriba-der, abajo-der (casi recta), abajo-izq */
+  border-radius: var(--chat-radio-burbuja) var(--chat-radio-burbuja) var(--chat-radio-esquina) var(--chat-radio-burbuja);
+}
+.mensaje-chat--asistente {
+  align-self: flex-start;
+  background: var(--chat-asistente-fondo);
+  color: var(--chat-asistente-texto);
+  border-color: var(--chat-asistente-borde);
+  border-radius: var(--chat-radio-burbuja) var(--chat-radio-burbuja) var(--chat-radio-burbuja) var(--chat-radio-esquina);
+}
+.mensaje-chat p { max-width: none; }
+.mensaje-chat__rotulo {
+  display: flex;
+  align-items: center;
+  gap: var(--espacio-2);
+  margin: 0 0 var(--espacio-2);
+  font-size: var(--texto-sm);
+  font-weight: var(--peso-negrita);
+}
+.mensaje-chat__rotulo svg { width: 1.25rem; height: 1.25rem; fill: currentColor; flex: none; }
+/* El texto es SIEMPRE texto plano; pre-line respeta los saltos de línea de la respuesta */
+.mensaje-chat__texto { margin: 0; white-space: pre-line; line-height: var(--interlineado-texto); }
+.mensaje-chat__sin-info { display: flex; align-items: flex-start; gap: var(--espacio-2); margin: 0 0 var(--espacio-3); font-weight: var(--peso-negrita); }
+.mensaje-chat__sin-info .icono-i { margin-top: 0.15rem; }
+.mensaje-chat__sin-info span:last-child { white-space: pre-line; }
+.mensaje-chat__ayuda { margin: 0 0 var(--espacio-3); }
+
+/* Burbuja provisional "Buscando en la base de datos..." (fuera de la región viva) */
+.mensaje-chat--pendiente {
+  display: flex;
+  align-items: center;
+  gap: var(--espacio-3);
+  margin-bottom: var(--espacio-4);
+  width: fit-content;
+}
+.mensaje-chat--pendiente .cargando__giro { margin: 0; }
+
+/* Fuentes: tarjetas dentro de la burbuja del asistente */
+.fuentes { margin-top: var(--espacio-4); }
+.fuentes__titulo { margin: 0 0 var(--espacio-2); font-size: var(--texto-sm); font-weight: var(--peso-negrita); }
+.fuentes__lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--espacio-2); }
+.fuentes__lista > li[hidden] { display: none; }
+.fuente-tarjeta {
+  background: var(--color-fondo);
+  border: var(--borde-grosor) solid var(--color-borde-suave); /* decorativo: la tarjeta no es un control */
+  border-radius: var(--radio-md);
+  padding: var(--espacio-3) var(--espacio-4);
+}
+.fuente-tarjeta p { margin: 0; }
+.fuente-tarjeta__nombre { font-weight: var(--peso-negrita); }
+.fuente-tarjeta__cn { font-size: var(--texto-sm); color: var(--color-texto-suave); }
+.fuente-tarjeta__enlace {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--espacio-1);
+  min-height: var(--objetivo-minimo);
+  font-weight: var(--peso-semi);
+}
+.boton--mas-fuentes { margin-top: var(--espacio-3); }
+
+/* Cajas del sistema (errores, 429): en el flujo, bajo la pregunta, no son burbujas del asistente */
+.zona-sistema { max-width: min(var(--chat-burbuja-ancho), 100%); }
+.zona-sistema:empty { display: none; }
+.zona-sistema .mensaje { margin-bottom: var(--espacio-4); }
+.mensaje__nota { margin: var(--espacio-2) 0 0; font-weight: var(--peso-semi); }
+
+/* Ejemplos de preguntas: botones en una columna a todo el ancho en móvil */
+.ejemplos--chat { display: block; margin-top: var(--espacio-4); }
+.ejemplos--chat .ejemplos__titulo { margin-bottom: var(--espacio-2); }
+.ejemplos--chat[hidden] { display: none; }
+.ejemplos__lista--chat { flex-direction: column; align-items: stretch; margin: 0; }
+.ejemplos__lista--chat .ejemplo { width: 100%; text-align: left; line-height: 1.4; padding-block: var(--espacio-2); }
+
+/* Formulario: etiqueta visible, ayuda, error, campo + botón, contador */
+.formulario-chat { margin-top: var(--espacio-5); }
+.formulario-chat .error-campo { margin-bottom: var(--espacio-3); }
+.formulario-chat__fila { display: flex; flex-direction: column; gap: var(--espacio-3); }
+.campo-mensaje {
+  font: inherit;
+  font-size: var(--texto-base);
+  color: var(--color-texto);
+  background: var(--color-fondo);
+  width: 100%;
+  min-height: var(--chat-campo-alto-min);
+  padding: var(--espacio-2) var(--espacio-4);
+  border: var(--borde-grosor) solid var(--color-borde);
+  border-radius: var(--radio-md);
+}
+.campo-mensaje:focus { border-color: var(--color-primario); }
+.campo-mensaje[aria-invalid="true"] { border-color: var(--estado-error-texto); }
+.contador-mensaje { margin: var(--espacio-2) 0 0; font-size: var(--texto-xs); color: var(--color-texto-suave); }
+.contador-mensaje--aviso { color: var(--estado-aviso-texto); font-weight: var(--peso-semi); }
+.contador-mensaje--error { color: var(--estado-error-texto); font-weight: var(--peso-semi); }
+
+.boton--borrar { margin-top: var(--espacio-5); width: 100%; }
+.boton--borrar[hidden] { display: none; }
+
+/* Tableta y escritorio: campo y botón en la misma fila, ejemplos en fila */
+@media (min-width: 40rem) {
+  .asistente__titulo { font-size: var(--texto-2xl); }
+  .formulario-chat__fila { flex-direction: row; align-items: flex-start; }
+  .campo-mensaje { flex: 1; }
+  .ejemplos__lista--chat { flex-direction: row; flex-wrap: wrap; }
+  .ejemplos__lista--chat .ejemplo { width: auto; }
+  .boton--borrar { width: auto; }
+}
+
+/* Sin movimiento: el giro ya se oculta arriba (.cargando__giro); aquí no hay más animaciones */
+
+/* Alto contraste de Windows: los bordes sostienen la forma de cada pieza */
+@media (forced-colors: active) {
+  .aviso-asistente, .mensaje-chat, .bienvenida, .fuente-tarjeta { border-color: CanvasText; }
+}

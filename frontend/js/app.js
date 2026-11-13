@@ -8,7 +8,7 @@
      4. Capa de red: hablar con la API y clasificar los errores
      5. Piezas de interfaz reutilizables (etiquetas, mensajes...)
      6. Portada: buscador, ejemplos, "Más opciones" y listado
-     7. Detalle y rutas
+     7. Detalle y rutas (la vista del Asistente vive en js/asistente.js)
      8. Arranque
 
    REGLA DE SEGURIDAD: los datos que vienen de la API (nombre, observaciones...)
@@ -77,6 +77,12 @@ const dom = {
   vistaDetalle: $("vista-detalle"),
   tituloDetalle: $("titulo-detalle"),
   enlaceVolver: $("enlace-volver"),
+  enlaceVolverTexto: $("enlace-volver-texto"),
+
+  vistaAsistente: $("vista-asistente"),
+  tituloAsistente: $("titulo-asistente"),
+  enlaceBuscador: $("enlace-buscador"),
+  enlaceAsistente: $("enlace-asistente"),
   contenidoDetalle: $("contenido-detalle"),
 
   pieFecha: $("pie-fecha"),
@@ -785,20 +791,35 @@ function mostrarListado() {
      #/                 -> buscador y listado
      #/?q=...           -> listado con búsqueda y filtros
      #/problema/677012  -> detalle del problema con ese cn
+     #/problema/677012?desde=asistente -> el mismo detalle, pero "Volver" lleva al asistente
+     #/asistente        -> vista del asistente (chat), en js/asistente.js
    ========================================================================== */
 
 let controladorDetalle = null;  // para cancelar la petición del detalle anterior
-let vistaActual = null;         // "listado" | "detalle" (null = aún no se ha pintado nada)
+let vistaActual = null;         // "listado" | "detalle" | "asistente" (null = aún no se ha pintado nada)
 
 /** Devuelve el cn si la dirección es de un detalle; si no, null. */
 function cnDeLaDireccion() {
-  const m = /^#\/problema\/([^/?]+)$/.exec(location.hash);
+  // Admite una parte "?desde=asistente" detrás del cn (ver desdeElAsistente)
+  const m = /^#\/problema\/([^/?]+)(?:\?.*)?$/.exec(location.hash);
   if (!m) return null;
   try {
     return decodeURIComponent(m[1]);
   } catch (fallo) {
     return m[1]; // dirección mal escrita: se pide tal cual y la API dirá 404
   }
+}
+
+/** ¿Se llegó al detalle desde una fuente del asistente? (#/problema/123456?desde=asistente) */
+function desdeElAsistente() {
+  const hash = location.hash;
+  if (!hash.includes("?")) return false;
+  return new URLSearchParams(hash.slice(hash.indexOf("?") + 1)).get("desde") === "asistente";
+}
+
+/** ¿Es la dirección de la vista del asistente? (#/asistente) */
+function esRutaAsistente() {
+  return /^#\/asistente\/?(?:\?.*)?$/.test(location.hash);
 }
 
 /** Una fila de lista de definiciones: <dt>término</dt><dd>valor</dd>. */
@@ -884,8 +905,15 @@ async function mostrarDetalle(cn) {
   controladorDetalle = new AbortController();
   const miControlador = controladorDetalle;
 
-  // "Volver al listado" conserva búsqueda y filtros: apunta al último hash del listado
-  dom.enlaceVolver.setAttribute("href", hashUltimoListado);
+  // "Volver al listado" conserva búsqueda y filtros: apunta al último hash del listado.
+  // Si se llegó desde el asistente, vuelve al asistente (la conversación sigue en memoria).
+  if (desdeElAsistente()) {
+    dom.enlaceVolver.setAttribute("href", "#/asistente");
+    dom.enlaceVolverTexto.textContent = "Volver al asistente";
+  } else {
+    dom.enlaceVolver.setAttribute("href", hashUltimoListado);
+    dom.enlaceVolverTexto.textContent = "Volver al listado";
+  }
   dom.tituloDetalle.textContent = "Problema de suministro";
   document.title = `Problema de suministro - ${TITULO_WEB}`;
   vaciar(dom.contenidoDetalle);
@@ -930,27 +958,46 @@ function reenfocarTituloSiHaceFalta() {
   if (activo === document.body || activo === dom.tituloDetalle) dom.tituloDetalle.focus();
 }
 
+/** Marca en la cabecera la página actual (aria-current + subrayado grueso por CSS). */
+function actualizarNavegacion(vista) {
+  const marcar = (enlace, activo) => {
+    if (activo) enlace.setAttribute("aria-current", "page");
+    else enlace.removeAttribute("aria-current");
+  };
+  marcar(dom.enlaceBuscador, vista === "listado");
+  marcar(dom.enlaceAsistente, vista === "asistente");
+}
+
 /** Decide qué vista enseñar según la dirección y la pinta. */
 function mostrarRuta() {
   const cn = cnDeLaDireccion();
-  const vista = cn !== null ? "detalle" : "listado";
-  const cambiaDeVista = vistaActual !== null && vista !== vistaActual;
+  const vista = cn !== null ? "detalle" : (esRutaAsistente() ? "asistente" : "listado");
+  const primeraVez = vistaActual === null;
+  const cambiaDeVista = !primeraVez && vista !== vistaActual;
   vistaActual = vista;
 
   dom.vistaListado.hidden = vista !== "listado";
   dom.vistaDetalle.hidden = vista !== "detalle";
+  dom.vistaAsistente.hidden = vista !== "asistente";
+  actualizarNavegacion(vista);
 
   if (vista === "detalle") {
     // Se sale del listado: cancelar su petición para que no pinte en una vista oculta
     ocultarResultados(); // cancela la petición del listado y deja el botón "Buscar" en reposo
     mostrarDetalle(cn);
+  } else if (vista === "asistente") {
+    ocultarResultados();
+    if (controladorDetalle) controladorDetalle.abort();
+    mostrarAsistente(); // js/asistente.js (la conversación NO se borra al entrar ni al salir)
   } else {
     if (controladorDetalle) controladorDetalle.abort();
     mostrarListado();
   }
 
-  // Al cambiar de vista, el foco va al h1 de la nueva vista (con tabindex="-1")
-  if (cambiaDeVista) (vista === "detalle" ? dom.tituloDetalle : dom.tituloListado).focus();
+  // Al cambiar de vista, el foco va al h1 de la nueva vista (con tabindex="-1").
+  // Al abrir directamente #/asistente también (DISENO.md 8.3.10).
+  const titulos = { detalle: dom.tituloDetalle, asistente: dom.tituloAsistente, listado: dom.tituloListado };
+  if (cambiaDeVista || (primeraVez && vista === "asistente")) titulos[vista].focus();
 }
 
 /* ==========================================================================
@@ -962,7 +1009,10 @@ async function cargarFechaPie() {
   try {
     const salud = await pedir("/api/salud");
     const fecha = salud.ultima_importacion ? formatearFechaHoraMadrid(salud.ultima_importacion) : "";
-    if (fecha) dom.pieFecha.textContent = `Datos actualizados el ${fecha}.`;
+    if (fecha) {
+      dom.pieFecha.textContent = `Datos actualizados el ${fecha}.`;
+      fijarFechaAsistente(fecha); // la MISMA fecha en el aviso del asistente (js/asistente.js)
+    }
   } catch (fallo) {
     console.error("No se pudo leer la fecha de actualización:", fallo);
   }
@@ -984,9 +1034,12 @@ function cargarSimulador() {
 async function iniciar() {
   if (new URLSearchParams(location.search).get("simulado") === "1") await cargarSimulador();
   activarControlesListado();
+  activarAsistente(); // js/asistente.js
   window.addEventListener("hashchange", mostrarRuta);
   mostrarRuta();
   cargarFechaPie();
 }
 
-iniciar();
+// Esperamos a que el HTML esté leído y TODOS los <script> cargados (asistente.js va después de este)
+if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", iniciar);
+else iniciar();
