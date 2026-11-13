@@ -180,7 +180,7 @@
   --interlineado-texto:   1.6;  /* lectura cómoda */
   --interlineado-titulo:  1.25;
   --interlineado-hero:    1.1;  /* titulares grandes: más apretado se lee mejor */
-  --espaciado-hero:       -0.01em; /* (VALOR 2.2, antes -0.02em) solo el titular de portada, y muy poco; el resto del texto va a 0 */
+  --espaciado-hero:       0;       /* (VALOR 2.2, antes -0.02em) 0: ningun texto lleva espaciado negativo entre letras (decision de la usuaria) */
   --espaciado-normal:     0;       /* (NUEVO 2.2) todo lo demás: nunca letras apretadas en texto de lectura, etiquetas ni cifras */
   --numeros-tabulares:    tabular-nums lining-nums; /* (NUEVO 2.2) uso: font-variant-numeric: var(--numeros-tabulares); en fechas, recuentos, "Página 2 de 5" y contadores de caracteres: las cifras ocupan el mismo ancho y las columnas se alinean */
   --ancho-lectura:        65ch; /* líneas largas cansan: límite de caracteres por línea */
