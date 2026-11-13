@@ -851,15 +851,18 @@ function pintarDetalle(p) {
     raiz.append(aviso);
   }
 
-  raiz.append(el("h2", { text: "Qué ocurre" }));
-  raiz.append(el("p", {
+  // Cada bloque va en su propia tarjeta blanca con filo (DISENO.md 8.2): el aviso de vencido
+  // queda FUERA, encima de ellas. tarjetaDetalle() solo arma el marco: título h2 + contenido.
+  const tarjetaDetalle = (titulo, contenido) =>
+    el("div", { class: "tarjeta-detalle" }, [el("h2", { text: titulo }), contenido]);
+
+  raiz.append(tarjetaDetalle("Qué ocurre", el("p", {
     class: "observaciones",
     text: p.observaciones || "La AEMPS no ha publicado observaciones para este problema.",
-  }));
+  })));
 
-  // Fechas
-  raiz.append(el("h2", { text: "Fechas" }));
-  const fechas = el("dl", { class: "datos" });
+  // Fechas ("datos--fechas": cifras tabulares, para que las fechas queden alineadas)
+  const fechas = el("dl", { class: "datos datos--fechas" });
   agregarDato(fechas, "Inicio del problema", formatearFecha(p.fecha_inicio));
   if (p.fecha_fin === null || p.fecha_fin === undefined) {
     // Fecha ausente: texto exacto de DISENO.md 7.10, en gris suave y sin color de estado
@@ -871,10 +874,9 @@ function pintarDetalle(p) {
   }
   const actualizado = p.actualizado_en ? formatearFechaHoraMadrid(p.actualizado_en) : "";
   if (actualizado) agregarDato(fechas, "Última actualización", actualizado);
-  raiz.append(fechas);
+  raiz.append(tarjetaDetalle("Fechas", fechas));
 
   // Datos del medicamento
-  raiz.append(el("h2", { text: "Datos del medicamento" }));
   const datos = el("dl", { class: "datos" });
   agregarDato(datos, "Código nacional", el("span", { class: "cn", text: p.cn }));
   // Tipo: con texto oficial (campo tipo_texto de la API) se muestra el texto y su fuente;
@@ -886,14 +888,14 @@ function pintarDetalle(p) {
     agregarDato(datos, "Tipo de problema", `Tipo ${p.tipo_problema}`,
       "No disponemos del significado de este tipo. Lea las observaciones para saber qué ocurre.");
   }
-  raiz.append(datos);
+  raiz.append(tarjetaDetalle("Datos del medicamento", datos));
 
   raiz.append(el("div", { class: "fuente" }, [
     crearMensaje("aviso", "Consulte a su farmacéutico por alternativas."),
   ]));
 
   // Enlace externo: se avisa en el texto de que abre pestaña nueva; noopener por seguridad
-  raiz.append(el("p", {}, [
+  raiz.append(el("p", { class: "fuente-enlace" }, [
     "Fuente: AEMPS. ",
     el("a", { href: URL_AEMPS, target: "_blank", rel: "noopener noreferrer", text: "Ver en la web de la AEMPS (se abre en una pestaña nueva)" }),
   ]));

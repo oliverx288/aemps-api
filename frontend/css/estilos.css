@@ -1,10 +1,15 @@
 /* ==========================================================================
    estilos.css - Estilos de la web de problemas de suministro (AEMPS)
+   Versión de diseño 2.2 (botones píldora, tarjetas con filo, chips con borde,
+   avisos con borde completo, cifras tabulares).
 
-   - Los valores (colores, tamaños, espacios) vienen de ../tokens.css, que
-     index.html carga ANTES que este archivo. Aquí solo se escribe var(--nombre).
+   - Los valores (colores, radios, sombras, espacios, pesos) vienen de ../tokens.css,
+     que index.html carga ANTES que este archivo. Aquí solo se escribe var(--nombre):
+     si hay que cambiar un valor, se cambia en tokens.css y no aquí.
    - Mobile-first: el CSS base es para móvil y los @media (min-width) amplían.
      (Las variables CSS no funcionan dentro de @media: se usan 40rem y 64rem.)
+   - Ninguna sombra es el único indicador de nada: cada elemento tiene además
+     relleno y filo (borde) propios. Sin degradados ni fondos decorativos.
    - Decisiones y motivos: docs/DISENO.md
    ========================================================================== */
 
@@ -19,11 +24,17 @@ body {
   color: var(--color-texto);
   font-family: var(--fuente-base);
   font-size: var(--texto-base);
+  font-weight: var(--peso-cuerpo);   /* el cuerpo nunca baja de 400 */
+  letter-spacing: var(--espaciado-normal); /* 0: nada de letras apretadas */
   line-height: var(--interlineado-texto);
 }
 
-h1, h2, h3 { line-height: var(--interlineado-titulo); margin: 0 0 var(--espacio-3); }
-h1 { font-size: var(--texto-xl); }
+h1, h2, h3 {
+  line-height: var(--interlineado-titulo);
+  font-weight: var(--peso-titulo);
+  margin: 0 0 var(--espacio-3);
+}
+h1 { font-size: var(--texto-xl); } /* h1 del detalle: 32 px, peso 700 (el de portada y asistente: 800, más abajo) */
 h2 { font-size: var(--texto-lg); margin-top: var(--espacio-6); }
 h3 { font-size: var(--texto-md); }
 
@@ -32,13 +43,17 @@ p { margin: 0 0 var(--espacio-3); max-width: var(--ancho-lectura); }
 a { color: var(--color-primario); text-decoration: underline; } /* enlaces siempre subrayados */
 a:hover { color: var(--color-primario-hover); }
 
+/* Cifras tabulares (DISENO.md 5): todas las cifras ocupan el mismo ancho, así las fechas
+   y los contadores se alinean y no "bailan" al cambiar. Si la fuente no las trae, se ve como antes. */
+
 /* ---------- Foco visible (DISENO.md 10.2) ----------
    Contorno de 3 px con 2 px de separación. La sombra pinta el "halo" del color
-   de fondo en la separación y por fuera, para que se vea sobre cualquier superficie. */
+   de fondo en la separación y por fuera, para que se vea sobre cualquier superficie.
+   (El halo mide separación + grosor + separación = 7 px.) */
 :focus-visible {
   outline: var(--foco-grosor) solid var(--color-foco);
   outline-offset: var(--foco-separacion);
-  box-shadow: 0 0 0 calc(var(--foco-separacion) + var(--foco-grosor) + 2px) var(--foco-halo);
+  box-shadow: 0 0 0 calc(var(--foco-separacion) + var(--foco-grosor) + var(--foco-separacion)) var(--foco-halo);
 }
 
 /* Los títulos reciben foco por código (tabindex="-1") al cambiar de vista:
@@ -47,9 +62,9 @@ h1:focus { outline: none; box-shadow: none; }
 
 /* ---------- Layout ---------- */
 .contenedor {
-  max-width: var(--ancho-contenido);
+  max-width: var(--ancho-contenido); /* 960 px */
   margin-inline: auto;
-  padding-inline: var(--espacio-4);
+  padding-inline: var(--espacio-4);  /* 16 px en móvil; 24 y 32 px más abajo */
 }
 
 main { padding-block: var(--espacio-5) var(--espacio-7); }
@@ -58,7 +73,7 @@ main { padding-block: var(--espacio-5) var(--espacio-7); }
 .solo-lector {
   position: absolute;
   width: 1px; height: 1px;
-  margin: -1px; padding: 0;
+  margin: 0; padding: 0;
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
@@ -71,11 +86,14 @@ main { padding-block: var(--espacio-5) var(--espacio-7); }
   left: var(--espacio-2);
   top: var(--espacio-2);
   transform: translateY(-300%);
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--objetivo-minimo);
   background: var(--color-primario);
   color: var(--color-sobre-primario);
-  padding: var(--espacio-3) var(--espacio-4);
+  padding: var(--espacio-2) var(--espacio-4);
   border-radius: var(--radio-md);
-  font-weight: var(--peso-semi);
+  font-weight: var(--peso-etiqueta);
   z-index: 10;
 }
 .saltar:focus { transform: translateY(0); }
@@ -87,7 +105,7 @@ main { padding-block: var(--espacio-5) var(--espacio-7); }
   padding-block: var(--espacio-3);
 }
 .cabecera__interior { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--espacio-2) var(--espacio-5); }
-.cabecera__titulo { font-size: var(--texto-md); font-weight: var(--peso-negrita); margin: 0; }
+.cabecera__titulo { font-size: var(--texto-md); font-weight: var(--peso-titulo); margin: 0; }
 .cabecera__subtitulo { font-size: var(--texto-sm); color: var(--color-texto-suave); margin: 0; }
 
 .nav { list-style: none; margin: 0; padding: 0; display: flex; gap: var(--espacio-4); }
@@ -95,7 +113,7 @@ main { padding-block: var(--espacio-5) var(--espacio-7); }
   display: inline-flex;
   align-items: center;
   min-height: var(--objetivo-minimo);
-  font-weight: var(--peso-semi);
+  font-weight: var(--peso-etiqueta);
 }
 
 .pie {
@@ -189,7 +207,7 @@ main { padding-block: var(--espacio-5) var(--espacio-7); }
 /* ---------- Portada: titular, panel del buscador y ejemplos (DISENO.md 7.2) ---------- */
 .portada { text-align: center; padding-block: var(--espacio-5) var(--espacio-6); }
 
-/* Titular grande: crece con la pantalla (token --texto-hero), peso 800 */
+/* Titular grande: crece con la pantalla (token --texto-hero), peso 800, sin espaciado negativo */
 .titular-portada {
   font-size: var(--texto-hero);
   font-weight: var(--peso-extra);
@@ -199,35 +217,39 @@ main { padding-block: var(--espacio-5) var(--espacio-7); }
 }
 .intro { color: var(--color-texto-suave); font-size: var(--texto-md); margin-inline: auto; margin-bottom: var(--espacio-6); }
 
-/* Panel de color suave, esquinas muy redondeadas y sombra azulada */
+/* Panel de color suave, esquinas de 24 px, filo de 1 px y sombra azulada (la única del sitio).
+   La delimitan el relleno y el filo; la sombra solo acompaña. */
 .panel-buscador {
   max-width: var(--buscador-ancho);
   margin-inline: auto;
   background: var(--color-realce);
-  border: var(--borde-grosor) solid transparent; /* visible solo en modo de alto contraste */
-  border-radius: var(--radio-xl);
-  box-shadow: var(--sombra-lg);
-  padding: var(--espacio-5) var(--espacio-4);
+  border: var(--borde-fino) solid var(--buscador-panel-borde);
+  border-radius: var(--buscador-panel-radio);
+  box-shadow: var(--buscador-panel-sombra);
+  padding: var(--espacio-5);   /* 24 px en móvil; 32 px desde 640 px */
   text-align: left; /* el texto del formulario se lee mejor a la izquierda */
 }
 
-.etiqueta { display: block; font-size: var(--texto-md); font-weight: var(--peso-negrita); margin-bottom: var(--espacio-1); }
-.etiqueta-simple { font-weight: var(--peso-semi); }
+.etiqueta { display: block; font-size: var(--texto-md); font-weight: var(--peso-titulo); margin-bottom: var(--espacio-1); }
+.etiqueta-simple { font-weight: var(--peso-etiqueta); }
 
 .ayuda { font-size: var(--texto-sm); color: var(--color-texto-suave); margin-bottom: var(--espacio-3); }
 
-/* Error de entrada: icono "!" + palabra "Error:" + color (nunca solo color) */
+/* Error de entrada: icono "!" + palabra "Error:" + color + borde (nunca solo color).
+   Caja de aviso (7.6): borde completo de 2 px y franja izquierda de 6 px. */
 .error-campo {
   display: flex;
   gap: var(--espacio-2);
   align-items: flex-start;
   font-size: var(--texto-sm);
-  font-weight: var(--peso-semi);
+  font-weight: var(--peso-etiqueta);
   color: var(--estado-error-texto);
   background: var(--estado-error-fondo);
-  border-left: 0.375rem solid var(--estado-error-texto);
+  border: var(--borde-grosor) solid var(--estado-error-borde);
+  border-left-width: var(--aviso-borde-izq);
+  box-shadow: var(--elev-0);
   padding: var(--espacio-2) var(--espacio-3);
-  border-radius: var(--radio-md);
+  border-radius: var(--aviso-radio);
 }
 .error-campo[hidden] { display: none; }
 .error-campo__icono {
@@ -235,7 +257,7 @@ main { padding-block: var(--espacio-5) var(--espacio-7); }
   display: inline-grid;
   place-content: center;
   width: 1.25rem; height: 1.25rem;
-  border-radius: 50%;
+  border-radius: var(--radio-pildora);
   background: var(--estado-error-texto);
   color: var(--estado-error-fondo);
   font-size: var(--texto-xs);
@@ -250,7 +272,7 @@ main { padding-block: var(--espacio-5) var(--espacio-7); }
   position: absolute;
   left: var(--espacio-4);
   top: 50%;
-  width: 1.5rem; height: 1.5rem;
+  width: var(--espacio-5); height: var(--espacio-5); /* 24 px */
   transform: translateY(-50%);
   fill: var(--color-texto-suave);
   pointer-events: none;
@@ -260,7 +282,7 @@ input[type="search"], select {
   font: inherit;
   color: var(--color-texto);
   background: var(--color-fondo);
-  min-height: 3rem; /* 48 px */
+  min-height: var(--objetivo-minimo);
   padding: var(--espacio-2) var(--espacio-3);
   border: var(--borde-grosor) solid var(--buscador-borde);
   border-radius: var(--radio-md);
@@ -269,27 +291,26 @@ input[type="search"], select {
 .campo-grande input[type="search"] {
   min-height: var(--buscador-alto);   /* 64 px */
   font-size: var(--texto-md);          /* 20 px */
-  padding-left: 3.5rem;                /* hueco para la lupa */
+  padding-left: calc(var(--espacio-4) + var(--espacio-5) + var(--espacio-4)); /* hueco para la lupa (16 + 24 + 16 = 56 px) */
   border-radius: var(--buscador-radio);
 }
 input[type="search"]:focus { border-color: var(--color-primario); }
 input[type="search"][aria-invalid="true"] { border-color: var(--estado-error-texto); }
 
-.boton--grande { min-height: 3.5rem; /* 56 px */ font-size: var(--texto-md); font-weight: var(--peso-negrita); padding-inline: var(--espacio-6); }
-
-/* Ejemplos clicables: botones con relleno y borde (se ven pulsables sin depender del subrayado) */
+/* Ejemplos clicables: píldoras con relleno y borde (se ven pulsables sin depender del subrayado) */
 .ejemplos { display: flex; flex-wrap: wrap; align-items: center; gap: var(--espacio-2) var(--espacio-3); margin-top: var(--espacio-4); }
-.ejemplos__titulo { margin: 0; font-weight: var(--peso-semi); }
+.ejemplos__titulo { margin: 0; font-weight: var(--peso-etiqueta); }
 .ejemplos__lista { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--espacio-2); }
 .ejemplo {
   font: inherit;
-  font-weight: var(--peso-semi);
+  font-weight: var(--peso-etiqueta);
   min-height: var(--objetivo-minimo);
   padding: var(--espacio-1) var(--espacio-4);
   background: var(--ejemplo-fondo);
   color: var(--ejemplo-texto);
   border: var(--borde-grosor) solid var(--ejemplo-borde);
   border-radius: var(--radio-pildora);
+  box-shadow: var(--elev-0);
   cursor: pointer;
   transition: border-color var(--transicion), color var(--transicion);
 }
@@ -298,17 +319,18 @@ input[type="search"][aria-invalid="true"] { border-color: var(--estado-error-tex
 
 /* ---------- "Más opciones" (<details> nativo) ---------- */
 .mas-opciones { position: relative; margin-top: var(--espacio-4); }
+
+/* El resumen es un botón de texto (clases "boton boton--texto" en el HTML): el subrayado va
+   solo en la palabra "Más opciones", no en el recuento ni en la flecha. */
 .mas-opciones__detalle summary {
-  display: inline-flex;
-  align-items: center;
   flex-wrap: wrap;
-  gap: var(--espacio-2);
-  min-height: var(--objetivo-minimo);
-  font-weight: var(--peso-negrita);
-  cursor: pointer;
   list-style: none; /* quita el triángulo nativo (Firefox y estándar) */
+  text-decoration: none;
+  font-weight: var(--peso-titulo);
+  margin-left: calc(var(--espacio-4) * -1); /* el relleno de 16 px del botón de texto no sangra el texto respecto al resto del panel */
 }
 .mas-opciones__detalle summary::-webkit-details-marker { display: none; } /* ... y el de Safari/Chrome */
+.mas-opciones__texto { text-decoration: underline; }
 /* Flecha dibujada con bordes (no un emoji); gira al abrir */
 .mas-opciones__texto::before {
   content: "";
@@ -316,35 +338,44 @@ input[type="search"][aria-invalid="true"] { border-color: var(--estado-error-tex
   width: 0.5rem; height: 0.5rem;
   margin-right: var(--espacio-2);
   border: solid currentColor;
-  border-width: 0 3px 3px 0;
+  border-width: 0 var(--foco-grosor) var(--foco-grosor) 0; /* 3 px: mismo trazo que el anillo de foco */
   transform: translateY(-2px) rotate(45deg);
   transition: transform var(--transicion);
 }
 .mas-opciones__detalle[open] .mas-opciones__texto::before { transform: translateY(1px) rotate(-135deg); }
 
-/* Recuento de filtros activos: texto con relleno suave (no solo un número ni solo color) */
+/* Recuento de filtros activos: chip con texto, relleno suave y borde (no solo un número ni solo color) */
 .recuento {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--chip-alto-min);
   background: var(--color-primario-suave);
   color: var(--color-primario-suave-texto);
+  border: var(--borde-grosor) solid transparent;
   font-size: var(--texto-sm);
-  font-weight: var(--peso-semi);
-  padding: var(--espacio-1) var(--espacio-3);
-  border-radius: var(--radio-pildora);
+  font-weight: var(--peso-etiqueta);
+
+  padding: 0 var(--chip-padding-x);
+  border-radius: var(--chip-radio);
+  box-shadow: var(--elev-0);
+  text-decoration: none;
 }
 .recuento[hidden] { display: none; }
 
 .boton--quitar { margin-top: var(--espacio-2); width: 100%; }
 .boton--quitar[hidden] { display: none; }
 
+/* Caja blanca con filo de 1 px y esquinas de 12 px dentro del panel */
 .mas-opciones__panel {
   background: var(--color-fondo);
-  border-radius: var(--radio-lg);
+  border: var(--borde-fino) solid var(--color-borde-suave);
+  border-radius: var(--radio-md);
   padding: var(--espacio-4);
   margin-top: var(--espacio-2);
 }
 
 .filtro-estado { border: 0; margin: 0; padding: 0; }
-.filtro-estado legend { font-weight: var(--peso-negrita); padding: 0; margin-bottom: var(--espacio-1); }
+.filtro-estado legend { font-weight: var(--peso-titulo); padding: 0; margin-bottom: var(--espacio-1); }
 
 /* Radios y casilla: el elemento nativo + una zona pulsable de al menos 44 px */
 .opcion, .casilla {
@@ -385,7 +416,7 @@ input[type="radio"] {
   width: 0.375rem;
   height: 0.75rem;
   border: solid var(--color-sobre-primario);
-  border-width: 0 3px 3px 0;
+  border-width: 0 var(--foco-grosor) var(--foco-grosor) 0; /* 3 px: trazo de la marca */
   transform: rotate(45deg) translate(-1px, -1px);
   visibility: hidden;
 }
@@ -400,7 +431,7 @@ input[type="radio"] {
 .casilla:has(input:focus-visible) {
   outline: var(--foco-grosor) solid var(--color-foco);
   outline-offset: var(--foco-separacion);
-  box-shadow: 0 0 0 calc(var(--foco-separacion) + var(--foco-grosor) + 2px) var(--foco-halo);
+  box-shadow: 0 0 0 calc(var(--foco-separacion) + var(--foco-grosor) + var(--foco-separacion)) var(--foco-halo);
   border-radius: var(--radio-sm);
 }
 
@@ -409,41 +440,46 @@ input[type="radio"] {
 
 .orden { margin-top: var(--espacio-4); display: flex; flex-direction: column; gap: var(--espacio-1); }
 
-/* Enlace discreto bajo el panel (texto normal, subrayado) */
+/* "Ver todos los problemas activos": botón de texto (clases en el HTML), centrado bajo el panel */
 .ver-todos { margin: var(--espacio-5) auto 0; max-width: none; }
-.ver-todos a { display: inline-flex; align-items: center; min-height: var(--objetivo-minimo); }
 
 /* Zona de resultados (aparece tras la primera búsqueda) */
 .resultados { margin-top: var(--espacio-6); }
 .resultados h2 { margin-top: 0; }
 
 /* ---------- Contador y mensajes ---------- */
-.contador { font-weight: var(--peso-semi); min-height: 1.6em; }
+.contador { font-weight: var(--peso-etiqueta); min-height: 1.6em; }
 
-/* Caja de mensaje: borde izquierdo grueso + palabra inicial + color (nunca solo color) */
+/* Caja de mensaje (7.6): borde completo de 2 px del color del texto del estado + franja izquierda
+   de 6 px + palabra inicial + icono/color (nunca solo color). Sin sombra. */
 .mensaje {
-  border-left: 0.5rem solid currentColor;
-  border-radius: var(--radio-md);
+  border: var(--borde-grosor) solid currentColor;
+  border-left-width: var(--aviso-borde-izq);
+  border-radius: var(--aviso-radio);
+  box-shadow: var(--elev-0);
   padding: var(--espacio-4);
   margin-bottom: var(--espacio-4);
 }
 .mensaje p { margin-bottom: var(--espacio-3); }
 .mensaje p:last-child { margin-bottom: 0; }
 .mensaje__texto { margin: 0; }
-.mensaje__etiqueta { font-weight: var(--peso-negrita); }
+.mensaje__etiqueta { font-weight: var(--peso-titulo); }
 .mensaje__botones { margin-top: var(--espacio-3); display: flex; flex-wrap: wrap; gap: var(--espacio-3); }
-.mensaje--info  { background: var(--estado-info-fondo);  color: var(--estado-info-texto); }
-.mensaje--error { background: var(--estado-error-fondo); color: var(--estado-error-texto); }
-.mensaje--aviso { background: var(--estado-aviso-fondo); color: var(--estado-aviso-texto); }
-/* Los botones secundarios dentro de un mensaje heredan su color para no perder contraste */
-.mensaje .boton--secundario { color: inherit; border-color: currentColor; }
+.mensaje--info  { background: var(--estado-info-fondo);  color: var(--estado-info-texto);  border-color: var(--estado-info-borde); }
+.mensaje--error { background: var(--estado-error-fondo); color: var(--estado-error-texto); border-color: var(--estado-error-borde); }
+.mensaje--aviso { background: var(--estado-aviso-fondo); color: var(--estado-aviso-texto); border-color: var(--estado-aviso-borde); }
+/* Los botones secundarios dentro de un mensaje heredan su color para no perder contraste
+   sobre el fondo del aviso (también al pasar el ratón o pulsarlos). */
+.mensaje .boton--secundario,
+.mensaje .boton--secundario:hover,
+.mensaje .boton--secundario:active { color: inherit; border-color: currentColor; }
 
-/* Aviso de "vencido" en el detalle: violeta + borde discontinuo */
+/* Aviso de "vencido" en el detalle: violeta + borde discontinuo (FUERA de las tarjetas) */
 .mensaje--vencido {
   background: var(--estado-vencido-fondo);
   color: var(--estado-vencido-texto);
   border: var(--borde-grosor) var(--estado-vencido-borde-estilo) var(--estado-vencido-borde);
-  border-left-width: 0.5rem;
+  border-left-width: var(--aviso-borde-izq);
 }
 
 /* Cargando: círculo que gira + texto (el texto siempre está) */
@@ -451,9 +487,9 @@ input[type="radio"] {
 .cargando__giro {
   flex: none;
   width: 1.5rem; height: 1.5rem;
-  border: 3px solid var(--color-borde-suave);
+  border: var(--foco-grosor) solid var(--color-borde-suave);
   border-top-color: var(--color-primario);
-  border-radius: 50%;
+  border-radius: var(--radio-pildora);
   animation: giro 0.9s linear infinite;
 }
 @keyframes giro { to { transform: rotate(360deg); } }
@@ -489,7 +525,7 @@ input[type="radio"] {
 }
 
 .tarjeta__fila { display: flex; flex-wrap: wrap; align-items: center; gap: var(--espacio-2) var(--espacio-4); margin-bottom: var(--espacio-2); }
-.tarjeta__dato { margin: 0 0 var(--espacio-1); font-variant-numeric: var(--numeros-tabulares); } /* fechas con cifras tabulares */
+.tarjeta__dato { margin: 0 0 var(--espacio-1); } /* fechas con cifras tabulares */
 /* Texto oficial del tipo de problema: línea normal, SIN recortar (es información sanitaria) */
 .tarjeta__tipo { margin: var(--espacio-2) 0 var(--espacio-2); font-size: var(--texto-sm); color: var(--color-texto); max-width: none; }
 .tarjeta__tipo-etiqueta { font-weight: var(--peso-etiqueta); }
@@ -562,45 +598,63 @@ input[type="radio"] {
   margin-top: var(--espacio-5);
 }
 .paginacion[hidden] { display: none; }
-.paginacion__texto { font-weight: var(--peso-semi); }
+.paginacion__texto { font-weight: var(--peso-etiqueta); } /* "Página 2 de 5" */
 
-/* ---------- Detalle ---------- */
-#vista-detalle h2 { margin-top: var(--espacio-5); }
+/* ---------- Detalle (DISENO.md 8.2): una tarjeta blanca con filo por bloque ---------- */
+#contenido-detalle > .insignias { margin-bottom: var(--espacio-4); }
+
+.tarjeta-detalle {
+  background: var(--tarjeta-fondo-detalle);
+  border: var(--borde-fino) solid var(--tarjeta-borde);
+  border-radius: var(--tarjeta-radio);
+  box-shadow: var(--tarjeta-sombra);
+  padding: var(--espacio-5);    /* 24 px en móvil; 32 px desde 640 px */
+  margin-bottom: var(--separacion-tarjetas);
+}
+.tarjeta-detalle h2 { margin-top: 0; }  /* el título abre la tarjeta */
+.tarjeta-detalle > :last-child { margin-bottom: 0; }
 .observaciones { max-width: var(--ancho-lectura); overflow-wrap: anywhere; }
 
 .datos { margin: 0; }
-.datos dt { font-weight: var(--peso-negrita); margin-top: var(--espacio-3); }
-.datos dd { margin: 0; }
+.datos dt { font-weight: var(--peso-titulo); margin-top: var(--espacio-3); }
+.datos dt:first-child { margin-top: 0; }
+.datos dd { margin: 0; overflow-wrap: anywhere; }
+.datos--fechas dd { } /* fechas alineadas */
 .datos .nota { color: var(--color-texto-suave); font-size: var(--texto-sm); margin: var(--espacio-1) 0 0; }
 .datos .suave { color: var(--color-texto-suave); }
 
 .fuente { margin-top: var(--espacio-5); }
+/* Enlace externo "Ver en la web de la AEMPS": zona pulsable de al menos 44 px */
+.fuente-enlace a { display: inline-flex; align-items: center; min-height: var(--objetivo-minimo); }
 
 /* ---------- Tableta (>= 640 px) ---------- */
 @media (min-width: 40rem) {
   .contenedor { padding-inline: var(--espacio-5); }
   .portada { padding-block: var(--espacio-7) var(--espacio-6); }
   .panel-buscador { padding: var(--espacio-6); }
+  .tarjeta { padding: var(--tarjeta-padding-ancho); }
+  .tarjeta-detalle { padding: var(--espacio-6); }
 
-  /* Campo y botón en la misma fila: el botón va DENTRO de la píldora del campo */
+  /* Campo y botón en la misma fila: el botón va DENTRO de la píldora del campo, a 4 px del borde
+     (2 px de borde + 2 px de relleno): dos píldoras concéntricas (64 px fuera, 56 px dentro) */
   .campo-grande {
     flex-direction: row;
     align-items: center;
     gap: 0;
     min-height: var(--buscador-alto);
-    padding: 0.125rem;
+    padding: var(--espacio-0);
     background: var(--color-fondo);
     border: var(--borde-grosor) solid var(--buscador-borde);
     border-radius: var(--buscador-radio);
   }
   .campo-grande__entrada { flex: 1; }
-  .campo-grande input[type="search"] { border: 0; background: transparent; min-height: 3.5rem; }
+  .campo-grande input[type="search"] { border: 0; background: transparent; min-height: var(--buscador-boton-alto); }
   /* El anillo de foco rodea la píldora entera (campo + botón) */
   .campo-grande:has(input:focus) { border-color: var(--color-primario); }
   .campo-grande:has(input:focus-visible) {
     outline: var(--foco-grosor) solid var(--color-foco);
     outline-offset: var(--foco-separacion);
-    box-shadow: 0 0 0 calc(var(--foco-separacion) + var(--foco-grosor) + 2px) var(--foco-halo);
+    box-shadow: 0 0 0 calc(var(--foco-separacion) + var(--foco-grosor) + var(--foco-separacion)) var(--foco-halo);
   }
   .campo-grande input[type="search"]:focus-visible { outline: none; box-shadow: none; }
   .campo-grande:has(input[aria-invalid="true"]) { border-color: var(--estado-error-texto); }
@@ -624,16 +678,18 @@ input[type="radio"] {
 }
 
 /* ---------- Preferencias del sistema ---------- */
-/* Sin movimiento: se oculta el giro (queda el texto "Cargando resultados...") */
+/* Sin movimiento: se oculta el giro (queda el texto "Cargando resultados..."), no baja el botón
+   al pulsarlo y la flecha de "Más opciones" no gira (la transición vale 0 ms por el token). */
 @media (prefers-reduced-motion: reduce) {
   .cargando__giro { animation: none; display: none; }
   .boton:active, .ejemplo:active { transform: none; }
+  .mas-opciones__texto::before { transition: none; }
 }
 
-/* Modo de alto contraste de Windows: los colores se sustituyen, así que nos
+/* Modo de alto contraste de Windows: los colores y las sombras se sustituyen, así que nos
    apoyamos en bordes (el borde discontinuo de "Vencido" sigue distinguiéndolo). */
 @media (forced-colors: active) {
-  .insignia, .chip-tipo, .tarjeta, .panel-buscador { border-color: CanvasText; }
+  .insignia, .chip-tipo, .recuento, .tarjeta, .tarjeta-detalle, .panel-buscador, .mas-opciones__panel { border-color: CanvasText; }
   .insignia--vencido { border-color: CanvasText; border-style: dashed; }
 }
 
@@ -661,7 +717,7 @@ input[type="radio"] {
 }
 .asistente__intro { font-size: var(--texto-base); color: var(--color-texto-suave); margin-bottom: var(--espacio-5); }
 
-/* Aviso permanente: fondo de realce, borde izquierdo de 6 px, icono "i" y encabezado en negrita */
+/* Aviso permanente: caja de 12 px, fondo de realce, franja izquierda de 6 px, icono "i" y encabezado en negrita */
 .aviso-asistente {
   display: flex;
   gap: var(--espacio-3);
@@ -669,20 +725,21 @@ input[type="radio"] {
   background: var(--chat-aviso-fondo);
   color: var(--chat-aviso-texto);
   border: var(--borde-grosor) solid transparent; /* se ve solo en alto contraste */
-  border-left: 0.375rem solid var(--color-primario);
-  border-radius: var(--radio-md);
+  border-left: var(--aviso-borde-izq) solid var(--color-primario);
+  border-radius: var(--aviso-radio);
+  box-shadow: var(--elev-0);
   padding: var(--espacio-4);
   margin-bottom: var(--espacio-5);
 }
 .aviso-asistente p { margin: 0; max-width: none; }
-.aviso-asistente .aviso-asistente__titulo { font-weight: var(--peso-negrita); margin-bottom: var(--espacio-2); }
+.aviso-asistente .aviso-asistente__titulo { font-weight: var(--peso-titulo); margin-bottom: var(--espacio-2); }
 .aviso-asistente__icono,
 .icono-i {
   flex: none;
   display: inline-grid;
   place-content: center;
   width: 1.5rem; height: 1.5rem;
-  border-radius: 50%;
+  border-radius: var(--radio-pildora);
   background: var(--color-primario);
   color: var(--color-sobre-primario);
   font-size: var(--texto-xs);
@@ -695,7 +752,7 @@ input[type="radio"] {
 .saltar-campo:not(:focus) {
   position: absolute;
   width: 1px; height: 1px;
-  margin: -1px; padding: 0;
+  margin: 0; padding: 0;
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
@@ -705,17 +762,18 @@ input[type="radio"] {
   align-items: center;
   min-height: var(--objetivo-minimo);
   margin-bottom: var(--espacio-3);
-  font-weight: var(--peso-semi);
+  font-weight: var(--peso-etiqueta);
 }
 
 .conversacion-zona > h2 { margin: 0; } /* h2 solo para lectores: no ocupa sitio */
 
-/* Bienvenida: tarjeta de superficie. No es burbuja ni va dentro de la región viva */
+/* Bienvenida: tarjeta igual que las del listado (16 px, filo de 1 px, sombra suave). No es burbuja ni va dentro de la región viva */
 .bienvenida {
-  background: var(--color-superficie);
-  border: var(--borde-grosor) solid var(--color-borde-suave);
-  border-radius: var(--radio-lg);
-  padding: var(--espacio-5);
+  background: var(--tarjeta-fondo);
+  border: var(--borde-fino) solid var(--tarjeta-borde);
+  border-radius: var(--tarjeta-radio);
+  box-shadow: var(--tarjeta-sombra);
+  padding: var(--tarjeta-padding);
   margin-bottom: var(--espacio-4);
 }
 .bienvenida[hidden] { display: none; }
@@ -732,11 +790,12 @@ input[type="radio"] {
 }
 .conversacion > li:last-child { margin-bottom: var(--espacio-4); }
 
-/* Burbuja. Quién habla se distingue por 5 señales: nombre, icono, lado, esquina recta y borde */
+/* Burbuja SIN sombra (--elev-0). Quién habla se distingue por 5 señales: nombre, icono, lado, esquina recta y borde */
 .mensaje-chat {
   max-width: min(var(--chat-burbuja-ancho), calc(100% - var(--espacio-4)));
   padding: var(--espacio-4);
   border: var(--borde-grosor) solid;
+  box-shadow: var(--elev-0);
   overflow-wrap: anywhere;
 }
 .mensaje-chat--usuario {
@@ -761,13 +820,13 @@ input[type="radio"] {
   gap: var(--espacio-2);
   margin: 0 0 var(--espacio-2);
   font-size: var(--texto-sm);
-  font-weight: var(--peso-negrita);
+  font-weight: var(--peso-titulo);
 }
 .mensaje-chat__rotulo svg { width: 1.25rem; height: 1.25rem; fill: currentColor; flex: none; }
 /* El texto es SIEMPRE texto plano; pre-line respeta los saltos de línea de la respuesta */
 .mensaje-chat__texto { margin: 0; white-space: pre-line; line-height: var(--interlineado-texto); }
-.mensaje-chat__sin-info { display: flex; align-items: flex-start; gap: var(--espacio-2); margin: 0 0 var(--espacio-3); font-weight: var(--peso-negrita); }
-.mensaje-chat__sin-info .icono-i { margin-top: 0.15rem; }
+.mensaje-chat__sin-info { display: flex; align-items: flex-start; gap: var(--espacio-2); margin: 0 0 var(--espacio-3); font-weight: var(--peso-titulo); }
+.mensaje-chat__sin-info .icono-i { margin-top: var(--espacio-0); }
 .mensaje-chat__sin-info span:last-child { white-space: pre-line; }
 .mensaje-chat__ayuda { margin: 0 0 var(--espacio-3); }
 
@@ -781,26 +840,27 @@ input[type="radio"] {
 }
 .mensaje-chat--pendiente .cargando__giro { margin: 0; }
 
-/* Fuentes: tarjetas dentro de la burbuja del asistente */
+/* Fuentes: tarjetas dentro de la burbuja del asistente (blancas, filo de 1 px, 12 px, sin sombra) */
 .fuentes { margin-top: var(--espacio-4); }
-.fuentes__titulo { margin: 0 0 var(--espacio-2); font-size: var(--texto-sm); font-weight: var(--peso-negrita); }
+.fuentes__titulo { margin: 0 0 var(--espacio-2); font-size: var(--texto-sm); font-weight: var(--peso-titulo); }
 .fuentes__lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--espacio-2); }
 .fuentes__lista > li[hidden] { display: none; }
 .fuente-tarjeta {
-  background: var(--color-fondo);
-  border: var(--borde-grosor) solid var(--color-borde-suave); /* decorativo: la tarjeta no es un control */
-  border-radius: var(--radio-md);
+  background: var(--tarjeta-fondo-detalle);
+  border: var(--borde-fino) solid var(--tarjeta-borde); /* decorativo: la tarjeta no es un control */
+  border-radius: var(--chat-fuente-radio);
+  box-shadow: var(--elev-0);
   padding: var(--espacio-3) var(--espacio-4);
 }
 .fuente-tarjeta p { margin: 0; }
-.fuente-tarjeta__nombre { font-weight: var(--peso-negrita); }
+.fuente-tarjeta__nombre { font-weight: var(--peso-titulo); }
 .fuente-tarjeta__cn { font-size: var(--texto-sm); color: var(--color-texto-suave); }
 .fuente-tarjeta__enlace {
   display: inline-flex;
   align-items: center;
   gap: var(--espacio-1);
   min-height: var(--objetivo-minimo);
-  font-weight: var(--peso-semi);
+  font-weight: var(--peso-etiqueta);
 }
 .boton--mas-fuentes { margin-top: var(--espacio-3); }
 
@@ -808,14 +868,14 @@ input[type="radio"] {
 .zona-sistema { max-width: min(var(--chat-burbuja-ancho), 100%); }
 .zona-sistema:empty { display: none; }
 .zona-sistema .mensaje { margin-bottom: var(--espacio-4); }
-.mensaje__nota { margin: var(--espacio-2) 0 0; font-weight: var(--peso-semi); }
+.mensaje__nota { margin: var(--espacio-2) 0 0; font-weight: var(--peso-etiqueta); }
 
 /* Ejemplos de preguntas: botones en una columna a todo el ancho en móvil */
 .ejemplos--chat { display: block; margin-top: var(--espacio-4); }
 .ejemplos--chat .ejemplos__titulo { margin-bottom: var(--espacio-2); }
 .ejemplos--chat[hidden] { display: none; }
 .ejemplos__lista--chat { flex-direction: column; align-items: stretch; margin: 0; }
-.ejemplos__lista--chat .ejemplo { width: 100%; text-align: left; line-height: 1.4; padding-block: var(--espacio-2); }
+.ejemplos__lista--chat .ejemplo { width: 100%; text-align: left; line-height: var(--interlineado-titulo); padding-block: var(--espacio-2); }
 
 /* Formulario: etiqueta visible, ayuda, error, campo + botón, contador */
 .formulario-chat { margin-top: var(--espacio-5); }
@@ -834,9 +894,10 @@ input[type="radio"] {
 }
 .campo-mensaje:focus { border-color: var(--color-primario); }
 .campo-mensaje[aria-invalid="true"] { border-color: var(--estado-error-texto); }
+/* "0 de 300 caracteres": cifras tabulares para que no bailen al escribir */
 .contador-mensaje { margin: var(--espacio-2) 0 0; font-size: var(--texto-xs); color: var(--color-texto-suave); }
-.contador-mensaje--aviso { color: var(--estado-aviso-texto); font-weight: var(--peso-semi); }
-.contador-mensaje--error { color: var(--estado-error-texto); font-weight: var(--peso-semi); }
+.contador-mensaje--aviso { color: var(--estado-aviso-texto); font-weight: var(--peso-etiqueta); }
+.contador-mensaje--error { color: var(--estado-error-texto); font-weight: var(--peso-etiqueta); }
 
 .boton--borrar { margin-top: var(--espacio-5); width: 100%; }
 .boton--borrar[hidden] { display: none; }
@@ -844,6 +905,7 @@ input[type="radio"] {
 /* Tableta y escritorio: campo y botón en la misma fila, ejemplos en fila */
 @media (min-width: 40rem) {
   .asistente__titulo { font-size: var(--texto-2xl); }
+  .bienvenida { padding: var(--tarjeta-padding-ancho); }
   .formulario-chat__fila { flex-direction: row; align-items: flex-start; }
   .campo-mensaje { flex: 1; }
   .ejemplos__lista--chat { flex-direction: row; flex-wrap: wrap; }
