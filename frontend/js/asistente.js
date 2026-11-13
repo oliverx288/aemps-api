@@ -222,16 +222,231 @@ function fijarFechaAsistente(fecha) {
   domChat.fecha.textContent = chat.fechaDatos ? ` (última actualización: ${chat.fechaDatos})` : "";
 }
 
-/* ---- Envío: se completa en el siguiente paso ---- */
+/* ---- Burbujas del historial ---- */
+
+/** Burbuja de un mensaje (<li> dentro del <ol role="log">). Todo el texto entra como texto plano. */
+function crearBurbuja(entrada) {
+  const esUsuario = entrada.rol === "usuario";
+  const burbuja = el("li", { class: `mensaje-chat mensaje-chat--${esUsuario ? "usuario" : "asistente"}` });
+
+  // Rótulo en TEXTO ("Usted" / "Asistente") con icono decorativo
+  burbuja.append(el("p", { class: "mensaje-chat__rotulo" }, [
+    crearIconoChat(esUsuario ? TRAZO_PERSONA : TRAZO_BOCADILLO),
+    el("span", { text: esUsuario ? "Usted" : "Asistente" }),
+  ]));
+
+  // El texto tal cual: la respuesta de la API no se reescribe ni se retoca
+  burbuja.append(el("p", { class: "mensaje-chat__texto", text: entrada.texto }));
+  return burbuja;
+}
+
+/** Añade un mensaje al historial (memoria) y a la pantalla. Devuelve su <li>. */
+function agregarMensaje(entrada) {
+  chat.historial.push(entrada);
+  const burbuja = crearBurbuja(entrada);
+  domChat.conversacion.append(burbuja);
+  actualizarPiezasHistorial();
+  return burbuja;
+}
+
+/** Lleva la vista al PRINCIPIO de la burbuja nueva (suave, salvo que se pida menos movimiento). */
+function irAlPrincipioDe(nodo) {
+  if (typeof nodo.scrollIntoView !== "function") return;
+  nodo.scrollIntoView({ behavior: movimientoReducido() ? "auto" : "smooth", block: "start" });
+}
+
+/* ---- Zona del sistema: "Buscando..." y cajas de error (fuera del log) ---- */
+
+/** Quita todo lo que haya en la zona del sistema. Devuelve true si el foco estaba ahí dentro. */
+function limpiarZonaSistema() {
+  const teniaFoco = domChat.zonaSistema.contains(document.activeElement);
+  vaciar(domChat.zonaSistema);
+  return teniaFoco;
+}
+
+/** Burbuja provisional con círculo y texto. role="status": se anuncia una vez y se retira. */
+function mostrarPendiente() {
+  const texto = el("span", { text: "Buscando en la base de datos..." });
+  domChat.zonaSistema.append(el("div", { class: "mensaje-chat mensaje-chat--asistente mensaje-chat--pendiente", role: "status" }, [
+    el("span", { class: "cargando__giro", "aria-hidden": "true" }),
+    texto,
+  ]));
+  return texto;
+}
+
+/** Botón "Enviar" ocupado: texto "Enviando..." y aria-disabled (no pierde el foco). */
+function marcarEnviando(ocupado) {
+  domChat.boton.textContent = ocupado ? "Enviando..." : "Enviar";
+  domChat.boton.setAttribute("aria-disabled", String(ocupado));
+  domChat.seccion.setAttribute("aria-busy", String(ocupado));
+}
+
+/* ==========================================================================
+   Red: POST /api/chat
+   ========================================================================== */
+
+/** Error propio con un `tipo` que la interfaz entiende: "red", "sin-datos", "limite", "rechazada". */
+class ErrorChat extends Error {
+  constructor(tipo, segundos) {
+    super(tipo);
+    this.tipo = tipo;
+    this.segundos = segundos; // solo en "limite": lo que manda Retry-After (puede ser undefined)
+  }
+}
+
+/**
+ * Pide la respuesta al chat. Devuelve { respuesta, fuentes, encontrado } ya comprobado,
+ * o lanza ErrorChat (o AbortError si la cancelamos nosotros).
+ * Nunca se escribe en la consola el texto de la pregunta.
+ */
+async function consultarChat(texto, signal) {
+  let resp;
+  try {
+    // En modo simulado (?simulado=1) responde la API falsa de js/simulado.js
+    resp = window.AEMPS_SIMULADO
+      ? await window.AEMPS_SIMULADO.responder("/api/chat", {}, { metodo: "POST", cuerpo: { mensaje: texto }, signal })
+      : await fetch(`${API_BASE}/api/chat`, {
+        method: "POST",
+        signal,
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({ mensaje: texto }),
+      });
+  } catch (fallo) {
+    if (fallo.name === "AbortError") throw fallo;
+    console.error("Sin respuesta del asistente:", fallo && fallo.name);
+    throw new ErrorChat("red");
+  }
+
+  if (!resp.ok) {
+    console.error("El asistente respondió con el estado", resp.status); // el detail no se muestra
+    if (resp.status === 429) throw new ErrorChat("limite", leerRetryAfter(resp));
+    if (resp.status === 503) throw new ErrorChat("sin-datos");
+    if (resp.status === 422 || resp.status === 413) throw new ErrorChat("rechazada");
+    throw new ErrorChat("red"); // 500 y cualquier otro
+  }
+
+  let datos;
+  try {
+    datos = await resp.json();
+  } catch (fallo) {
+    if (fallo.name === "AbortError") throw fallo;
+    console.error("El asistente respondió algo que no es JSON");
+    throw new ErrorChat("red");
+  }
+  // Forma del contrato: { respuesta: texto, fuentes: lista, encontrado: booleano }
+  if (!datos || typeof datos.respuesta !== "string" || datos.respuesta === "" ||
+      !Array.isArray(datos.fuentes) || typeof datos.encontrado !== "boolean") {
+    console.error("El asistente respondió con una forma inesperada");
+    throw new ErrorChat("red");
+  }
+  return datos;
+}
+
+/** Retry-After en segundos (número entero), o undefined si falta o no es un número razonable. */
+function leerRetryAfter(resp) {
+  const bruto = resp.headers && resp.headers.get ? resp.headers.get("Retry-After") : null;
+  const n = Number.parseInt(bruto, 10);
+  return Number.isInteger(n) && n >= 1 ? Math.min(n, 3600) : undefined;
+}
+
+/* ==========================================================================
+   Envío y conversación
+   ========================================================================== */
+
+// Petición en curso (o null). Guarda el controlador para poder cortarla.
+let envioActual = null;
+let ultimaPregunta = "";   // para "Intentar de nuevo" (no se vuelve a pintar la burbuja de la persona)
 
 /** Se pulsó un ejemplo (de la bienvenida, de la fila o de una burbuja). */
 function alPulsarEjemplo(boton, texto) {
+  if (envioActual) return; // ya hay una pregunta en curso: los clics se ignoran
   enviarPregunta(texto, boton);
 }
 
-/** Envía una pregunta ya validada. (Paso siguiente: petición a la API y conversación.) */
+/**
+ * Envía una pregunta ya validada: pinta la burbuja de la persona AL MOMENTO,
+ * muestra "Buscando..." y pide la respuesta.
+ * `origenEjemplo` = el botón de ejemplo pulsado (el foco debe quedarse en él), o null.
+ */
 function enviarPregunta(texto, origenEjemplo) {
-  void texto; void origenEjemplo;
+  if (envioActual) return;
+  const veniaDeBienvenida = origenEjemplo !== null && domChat.bienvenida.contains(origenEjemplo);
+  const indice = origenEjemplo ? origenEjemplo.dataset.indice : null;
+
+  limpiarZonaSistema();          // un error anterior ya no aplica
+  ultimaPregunta = texto;
+  agregarMensaje({ rol: "usuario", texto });
+
+  // La bienvenida se oculta y el botón pulsado desaparece con ella: el foco pasa al mismo
+  // ejemplo de la fila "Pruebe con:" (así no se pierde)
+  if (veniaDeBienvenida && indice !== null) {
+    const gemelo = domChat.ejemplosFila.querySelector(`[data-indice="${indice}"]`);
+    if (gemelo) gemelo.focus();
+  }
+  lanzarPeticion(texto);
+}
+
+/** Hace la petición, con su "Buscando...", y pinta la respuesta o el error. */
+async function lanzarPeticion(texto) {
+  const controlador = new AbortController();
+  const envio = { controlador };
+  envioActual = envio;
+
+  marcarEnviando(true);
+  mostrarPendiente();
+
+  let resultado;
+  try {
+    resultado = { datos: await consultarChat(texto, controlador.signal) };
+  } catch (fallo) {
+    resultado = { fallo };
+  }
+
+  // Si mientras tanto se borró la conversación, esta respuesta ya no interesa
+  if (envioActual !== envio) return;
+  envioActual = null;
+  marcarEnviando(false);
+  const teniaFoco = limpiarZonaSistema();
+
+  if (resultado.datos) {
+    const burbuja = agregarMensaje({
+      rol: "asistente",
+      texto: resultado.datos.respuesta,
+      fuentes: resultado.datos.fuentes,
+      encontrado: resultado.datos.encontrado,
+    });
+    if (teniaFoco) domChat.campo.focus();
+    irAlPrincipioDe(burbuja);
+  } else {
+    mostrarErrorSistema(resultado.fallo, teniaFoco);
+  }
+}
+
+/** Caja de error del sistema (no es una burbuja del asistente). Paso siguiente: todos los tipos. */
+function mostrarErrorSistema(fallo, teniaFoco) {
+  const caja = crearMensaje("error",
+    "no hemos podido enviar su pregunta. Compruebe su conexión a internet e inténtelo de nuevo.");
+  caja.setAttribute("role", "alert");
+  domChat.zonaSistema.append(caja);
+  if (teniaFoco) domChat.campo.focus();
+}
+
+/* ---- Borrar la conversación ---- */
+
+function borrarConversacion() {
+  if (envioActual) {            // se corta la petición en curso y se ignora su respuesta
+    envioActual.controlador.abort();
+    envioActual = null;
+    marcarEnviando(false);
+  }
+  chat.historial = [];
+  ultimaPregunta = "";
+  vaciar(domChat.conversacion);
+  limpiarZonaSistema();
+  actualizarPiezasHistorial();
+  domChat.anuncioBorrado.textContent = "";            // se vacía y se rellena para que se anuncie siempre
+  setTimeout(() => { domChat.anuncioBorrado.textContent = "Conversación borrada"; }, 50);
+  domChat.campo.focus();
 }
 
 /* ==========================================================================
@@ -257,6 +472,8 @@ function activarAsistente() {
     if (!domChat.errorCampo.hidden) ocultarErrorCampo();
   });
 
+  domChat.borrar.addEventListener("click", borrarConversacion);
+
   // "Ir al campo de mensaje": es un enlace, pero NO debe cambiar la dirección (rompería la ruta)
   domChat.saltarCampo.addEventListener("click", (evento) => {
     evento.preventDefault();
@@ -266,6 +483,7 @@ function activarAsistente() {
 
 /** Valida lo escrito y, si vale, lo envía. Los errores se explican junto al campo. */
 function enviarDesdeCampo() {
+  if (envioActual) return; // "Enviar" con aria-disabled: los clics y las Intro se ignoran
   const norm = normalizarPregunta(domChat.campo.value);
   const error = validarPregunta(norm);
   if (error) {
