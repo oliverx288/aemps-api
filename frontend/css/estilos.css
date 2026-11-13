@@ -45,6 +45,7 @@ a:hover { color: var(--color-primario-hover); }
 
 /* Cifras tabulares (DISENO.md 5): todas las cifras ocupan el mismo ancho, así las fechas
    y los contadores se alinean y no "bailan" al cambiar. Si la fuente no las trae, se ve como antes. */
+.cifras { font-variant-numeric: var(--numeros-tabulares); }
 
 /* ---------- Foco visible (DISENO.md 10.2) ----------
    Contorno de 3 px con 2 px de separación. La sombra pinta el "halo" del color
@@ -354,7 +355,7 @@ input[type="search"][aria-invalid="true"] { border-color: var(--estado-error-tex
   border: var(--borde-grosor) solid transparent;
   font-size: var(--texto-sm);
   font-weight: var(--peso-etiqueta);
-
+  font-variant-numeric: var(--numeros-tabulares);
   padding: 0 var(--chip-padding-x);
   border-radius: var(--chip-radio);
   box-shadow: var(--elev-0);
@@ -448,7 +449,7 @@ input[type="radio"] {
 .resultados h2 { margin-top: 0; }
 
 /* ---------- Contador y mensajes ---------- */
-.contador { font-weight: var(--peso-etiqueta); min-height: 1.6em; }
+.contador { font-weight: var(--peso-etiqueta); font-variant-numeric: var(--numeros-tabulares); min-height: 1.6em; }
 
 /* Caja de mensaje (7.6): borde completo de 2 px del color del texto del estado + franja izquierda
    de 6 px + palabra inicial + icono/color (nunca solo color). Sin sombra. */
@@ -525,7 +526,7 @@ input[type="radio"] {
 }
 
 .tarjeta__fila { display: flex; flex-wrap: wrap; align-items: center; gap: var(--espacio-2) var(--espacio-4); margin-bottom: var(--espacio-2); }
-.tarjeta__dato { margin: 0 0 var(--espacio-1); } /* fechas con cifras tabulares */
+.tarjeta__dato { margin: 0 0 var(--espacio-1); font-variant-numeric: var(--numeros-tabulares); } /* fechas con cifras tabulares */
 /* Texto oficial del tipo de problema: línea normal, SIN recortar (es información sanitaria) */
 .tarjeta__tipo { margin: var(--espacio-2) 0 var(--espacio-2); font-size: var(--texto-sm); color: var(--color-texto); max-width: none; }
 .tarjeta__tipo-etiqueta { font-weight: var(--peso-etiqueta); }
@@ -598,7 +599,7 @@ input[type="radio"] {
   margin-top: var(--espacio-5);
 }
 .paginacion[hidden] { display: none; }
-.paginacion__texto { font-weight: var(--peso-etiqueta); } /* "Página 2 de 5" */
+.paginacion__texto { font-weight: var(--peso-etiqueta); font-variant-numeric: var(--numeros-tabulares); } /* "Página 2 de 5" */
 
 /* ---------- Detalle (DISENO.md 8.2): una tarjeta blanca con filo por bloque ---------- */
 #contenido-detalle > .insignias { margin-bottom: var(--espacio-4); }
@@ -619,7 +620,7 @@ input[type="radio"] {
 .datos dt { font-weight: var(--peso-titulo); margin-top: var(--espacio-3); }
 .datos dt:first-child { margin-top: 0; }
 .datos dd { margin: 0; overflow-wrap: anywhere; }
-.datos--fechas dd { } /* fechas alineadas */
+.datos--fechas dd { font-variant-numeric: var(--numeros-tabulares); } /* fechas alineadas */
 .datos .nota { color: var(--color-texto-suave); font-size: var(--texto-sm); margin: var(--espacio-1) 0 0; }
 .datos .suave { color: var(--color-texto-suave); }
 
@@ -895,7 +896,7 @@ input[type="radio"] {
 .campo-mensaje:focus { border-color: var(--color-primario); }
 .campo-mensaje[aria-invalid="true"] { border-color: var(--estado-error-texto); }
 /* "0 de 300 caracteres": cifras tabulares para que no bailen al escribir */
-.contador-mensaje { margin: var(--espacio-2) 0 0; font-size: var(--texto-xs); color: var(--color-texto-suave); }
+.contador-mensaje { margin: var(--espacio-2) 0 0; font-size: var(--texto-xs); color: var(--color-texto-suave); font-variant-numeric: var(--numeros-tabulares); }
 .contador-mensaje--aviso { color: var(--estado-aviso-texto); font-weight: var(--peso-etiqueta); }
 .contador-mensaje--error { color: var(--estado-error-texto); font-weight: var(--peso-etiqueta); }
 
