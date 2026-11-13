@@ -640,6 +640,175 @@ function mostrarListado() {
 }
 
 /* ==========================================================================
+   7. DETALLE Y RUTAS
+
+   Direcciones de la web:
+     #/                 -> buscador y listado
+     #/?q=...           -> listado con búsqueda y filtros
+     #/problema/677012  -> detalle del problema con ese cn
+   ========================================================================== */
+
+let controladorDetalle = null;  // para cancelar la petición del detalle anterior
+let vistaActual = null;         // "listado" | "detalle" (null = aún no se ha pintado nada)
+
+/** Devuelve el cn si la dirección es de un detalle; si no, null. */
+function cnDeLaDireccion() {
+  const m = /^#\/problema\/([^/?]+)$/.exec(location.hash);
+  if (!m) return null;
+  try {
+    return decodeURIComponent(m[1]);
+  } catch (fallo) {
+    return m[1]; // dirección mal escrita: se pide tal cual y la API dirá 404
+  }
+}
+
+/** Una fila de lista de definiciones: <dt>término</dt><dd>valor</dd>. */
+function agregarDato(lista, termino, valor, nota) {
+  lista.append(el("dt", { text: termino }));
+  const dd = el("dd", {});
+  dd.append(valor); // nodo o texto (un texto se añade como texto, nunca como HTML)
+  if (nota) dd.append(el("p", { class: "nota", text: nota }));
+  lista.append(dd);
+}
+
+/** Cuerpo del detalle. Todo dato de la API entra con textContent. */
+function pintarDetalle(p) {
+  const raiz = dom.contenidoDetalle;
+  vaciar(raiz);
+  dom.tituloDetalle.textContent = p.nombre;
+  document.title = `Detalle: ${p.nombre} - Problemas de suministro`;
+
+  // Etiquetas: estado, y vencido si procede (DISENO.md 7.3 y 7.12)
+  raiz.append(crearInsignias(p));
+
+  // Aviso de vencido: solo con estado activo y vencido=true, tal cual los manda la API
+  if (mostrarVencido(p)) {
+    const aviso = el("div", { class: "mensaje mensaje--vencido", role: "status" });
+    aviso.append(el("p", { class: "mensaje__texto" }, [
+      el("strong", { text: "Fecha de fin superada." }),
+      ` La fecha de fin prevista (${formatearFecha(p.fecha_fin)}) ya pasó, pero la AEMPS todavía mantiene este problema como activo. Es posible que ya se haya resuelto o que la fecha se haya ampliado. Consulte a su farmacéutico.`,
+    ]));
+    raiz.append(aviso);
+  }
+
+  raiz.append(el("h2", { text: "Qué ocurre" }));
+  raiz.append(el("p", {
+    class: "observaciones",
+    text: p.observaciones || "La AEMPS no ha publicado observaciones para este problema.",
+  }));
+
+  // Fechas
+  raiz.append(el("h2", { text: "Fechas" }));
+  const fechas = el("dl", { class: "datos" });
+  agregarDato(fechas, "Inicio del problema", formatearFecha(p.fecha_inicio));
+  if (p.fecha_fin === null || p.fecha_fin === undefined) {
+    // Fecha ausente: texto exacto de DISENO.md 7.10, en gris suave y sin color de estado
+    agregarDato(fechas, "Fin previsto",
+      el("span", { class: "suave", text: "Sin fecha de fin prevista. La AEMPS todavía no ha comunicado cuándo terminará." }));
+  } else {
+    const sufijo = mostrarVencido(p) ? " (esta fecha ya pasó)" : "";
+    agregarDato(fechas, "Fin previsto", `${formatearFecha(p.fecha_fin)}${sufijo}`);
+  }
+  const actualizado = p.actualizado_en ? formatearFechaHoraMadrid(p.actualizado_en) : "";
+  if (actualizado) agregarDato(fechas, "Última actualización", actualizado);
+  raiz.append(fechas);
+
+  // Datos del medicamento
+  raiz.append(el("h2", { text: "Datos del medicamento" }));
+  const datos = el("dl", { class: "datos" });
+  agregarDato(datos, "Código nacional", el("span", { class: "cn", text: p.cn }));
+  agregarDato(datos, "Tipo de problema", `Tipo ${p.tipo_problema}`,
+    "La AEMPS no publica qué significa cada tipo. Lea las observaciones para saber qué ocurre.");
+  raiz.append(datos);
+
+  raiz.append(el("div", { class: "fuente" }, [
+    crearMensaje("aviso", "Consulte a su farmacéutico por alternativas."),
+  ]));
+
+  // Enlace externo: se avisa en el texto de que abre pestaña nueva; noopener por seguridad
+  raiz.append(el("p", {}, [
+    "Fuente: AEMPS. ",
+    el("a", { href: URL_AEMPS, target: "_blank", rel: "noopener noreferrer", text: "Ver en la web de la AEMPS (se abre en una pestaña nueva)" }),
+  ]));
+}
+
+/** Pide el detalle de un cn y lo pinta, o muestra el error que toque. */
+async function mostrarDetalle(cn) {
+  if (controladorDetalle) controladorDetalle.abort();
+  controladorDetalle = new AbortController();
+  const miControlador = controladorDetalle;
+
+  // "Volver al listado" conserva búsqueda y filtros: apunta al último hash del listado
+  dom.enlaceVolver.setAttribute("href", hashUltimoListado);
+  dom.tituloDetalle.textContent = "Problema de suministro";
+  document.title = `Problema de suministro - ${TITULO_WEB}`;
+  vaciar(dom.contenidoDetalle);
+  dom.contenidoDetalle.setAttribute("aria-busy", "true");
+  dom.contenidoDetalle.append(crearCargando());
+
+  try {
+    const problema = await pedir(`/api/problemas/${encodeURIComponent(cn)}`, {}, miControlador.signal);
+    dom.contenidoDetalle.setAttribute("aria-busy", "false");
+    pintarDetalle(problema);
+    reenfocarTituloSiHaceFalta();
+  } catch (fallo) {
+    if (fallo.name === "AbortError" || miControlador !== controladorDetalle) return;
+    dom.contenidoDetalle.setAttribute("aria-busy", "false");
+    pintarErrorDetalle(fallo, cn);
+    reenfocarTituloSiHaceFalta();
+  }
+}
+
+function pintarErrorDetalle(fallo, cn) {
+  vaciar(dom.contenidoDetalle);
+  if (fallo.tipo === "no-encontrado") {
+    dom.tituloDetalle.textContent = "Problema no encontrado";
+    document.title = `Problema no encontrado - ${TITULO_WEB}`;
+    dom.contenidoDetalle.append(crearMensaje("info",
+      "No encontramos este problema de suministro. Puede que haya sido retirado."));
+  } else if (fallo.tipo === "sin-datos") {
+    dom.contenidoDetalle.append(crearMensaje("error", TEXTO_ERROR_SIN_DATOS));
+  } else {
+    dom.contenidoDetalle.append(crearMensaje("error", TEXTO_ERROR_RED,
+      [{ texto: "Intentar de nuevo", clase: "boton--primario", alPulsar: () => mostrarDetalle(cn) }]));
+  }
+}
+
+/**
+ * El foco va al h1 al cambiar de vista (DISENO.md 10.3). Cuando el detalle termina
+ * de cargar, el h1 cambia de texto; si el foco sigue en él (o no está en ningún
+ * sitio), se vuelve a poner para que el lector de pantalla anuncie el nombre.
+ */
+function reenfocarTituloSiHaceFalta() {
+  const activo = document.activeElement;
+  if (activo === document.body || activo === dom.tituloDetalle) dom.tituloDetalle.focus();
+}
+
+/** Decide qué vista enseñar según la dirección y la pinta. */
+function mostrarRuta() {
+  const cn = cnDeLaDireccion();
+  const vista = cn !== null ? "detalle" : "listado";
+  const cambiaDeVista = vistaActual !== null && vista !== vistaActual;
+  vistaActual = vista;
+
+  dom.vistaListado.hidden = vista !== "listado";
+  dom.vistaDetalle.hidden = vista !== "detalle";
+
+  if (vista === "detalle") {
+    // Se sale del listado: cancelar su petición para que no pinte en una vista oculta
+    if (controladorListado) controladorListado.abort();
+    numeroPeticionListado++;
+    mostrarDetalle(cn);
+  } else {
+    if (controladorDetalle) controladorDetalle.abort();
+    mostrarListado();
+  }
+
+  // Al cambiar de vista, el foco va al h1 de la nueva vista (con tabindex="-1")
+  if (cambiaDeVista) (vista === "detalle" ? dom.tituloDetalle : dom.tituloListado).focus();
+}
+
+/* ==========================================================================
    8. ARRANQUE
    ========================================================================== */
 
@@ -652,11 +821,6 @@ async function cargarFechaPie() {
   } catch (fallo) {
     console.error("No se pudo leer la fecha de actualización:", fallo);
   }
-}
-
-/** Decide qué vista enseñar según la dirección. (Se amplía con el detalle en el siguiente commit.) */
-function mostrarRuta() {
-  mostrarListado();
 }
 
 function iniciar() {
