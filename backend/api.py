@@ -25,6 +25,7 @@ from zoneinfo import ZoneInfo
 
 from dotenv import load_dotenv
 from fastapi import Depends, FastAPI, HTTPException, Query, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
@@ -200,6 +201,14 @@ async def error_base(request: Request, exc: sqlite3.OperationalError):
     )
 
 
+@app.exception_handler(RequestValidationError)
+async def error_validacion(request: Request, exc: RequestValidationError):
+    # Mismo formato 422 de FastAPI (loc, msg, type) pero SIN "input" ni "ctx":
+    # asi la API no devuelve de vuelta lo que se le envio (podria ser enorme).
+    detalle = [{"loc": list(e["loc"]), "msg": e["msg"], "type": e["type"]} for e in exc.errors()]
+    return JSONResponse({"detail": detalle}, status_code=422)
+
+
 @app.exception_handler(Exception)
 async def error_inesperado(request: Request, exc: Exception):
     # Este manejador queda FUERA de los middlewares: ponemos las cabeceras a mano.
@@ -274,7 +283,9 @@ def listar(
 def detalle(cn: str, con: sqlite3.Connection = Depends(get_db)):
     f = con.execute("SELECT * FROM problemas_suministro WHERE cn = ?", (cn,)).fetchone()
     if f is None:
-        raise HTTPException(404, f"No existe ningún problema de suministro con cn {cn}")
+        # Mostramos como mucho 30 caracteres del cn: no devolvemos de vuelta textos enormes.
+        corto = cn if len(cn) <= 30 else cn[:30] + "…"
+        raise HTTPException(404, f"No existe ningún problema de suministro con cn {corto}")
     return fila_a_dict(f, hoy_madrid(), con_actualizado=True)
 
 
