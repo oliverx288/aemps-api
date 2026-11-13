@@ -853,8 +853,9 @@ function pintarDetalle(p) {
 
   // Cada bloque va en su propia tarjeta blanca con filo (DISENO.md 8.2): el aviso de vencido
   // queda FUERA, encima de ellas. tarjetaDetalle() solo arma el marco: título h2 + contenido.
-  const tarjetaDetalle = (titulo, contenido) =>
-    el("div", { class: "tarjeta-detalle" }, [el("h2", { text: titulo }), contenido]);
+  // "media" = la tarjeta ocupa media fila en escritorio (Fechas y Datos van lado a lado).
+  const tarjetaDetalle = (titulo, contenido, media = false) =>
+    el("div", { class: media ? "tarjeta-detalle tarjeta-detalle--media" : "tarjeta-detalle" }, [el("h2", { text: titulo }), contenido]);
 
   raiz.append(tarjetaDetalle("Qué ocurre", el("p", {
     class: "observaciones",
@@ -874,7 +875,7 @@ function pintarDetalle(p) {
   }
   const actualizado = p.actualizado_en ? formatearFechaHoraMadrid(p.actualizado_en) : "";
   if (actualizado) agregarDato(fechas, "Última actualización", actualizado);
-  raiz.append(tarjetaDetalle("Fechas", fechas));
+  raiz.append(tarjetaDetalle("Fechas", fechas, true));
 
   // Datos del medicamento
   const datos = el("dl", { class: "datos" });
@@ -888,7 +889,7 @@ function pintarDetalle(p) {
     agregarDato(datos, "Tipo de problema", `Tipo ${p.tipo_problema}`,
       "No disponemos del significado de este tipo. Lea las observaciones para saber qué ocurre.");
   }
-  raiz.append(tarjetaDetalle("Datos del medicamento", datos));
+  raiz.append(tarjetaDetalle("Datos del medicamento", datos, true));
 
   raiz.append(el("div", { class: "fuente" }, [
     crearMensaje("aviso", "Consulte a su farmacéutico por alternativas."),

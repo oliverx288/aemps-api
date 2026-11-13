@@ -99,7 +99,7 @@ Qué pidió la usuaria: **adoptar** el sistema de tokens (radios, sombras, espac
 | Color primario índigo y paleta de acentos | Índigo `#533afd`, rubí, magenta, limón | **Descartamos** (se conserva la paleta propia ya aprobada) | Azul eléctrico propio `#1F3FE0` (7,4:1) | El índigo mide 6,2:1 (pasa AA, no AAA); rubí 4,3:1 y limón sobre crema 4,0:1 no llegan ni a AA; y no se cambian colores ya aprobados sin motivo. |
 | Texto secundario | Gris azulado `#64748d` a 13 px | **Descartamos** | `--color-texto-suave` `#44506F` (8,0:1) | Mide 4,75:1 sobre blanco y **4,49:1 sobre su fondo suave** (no llega a 4,5:1), con letra pequeña y fina. |
 | Enlaces sin subrayado | Color primario, sin subrayado | **Descartamos** | Enlaces subrayados (apartado 10.1) | El color solo no basta para reconocer un enlace dentro de un texto. |
-| Rejilla y contenedor | Contenedor de 1200 px; rejilla de 4 columnas de precios | **Adaptamos** | Contenedor de 960 px, lista de una sola columna | Solo hay un tipo de contenido (tarjetas de problema) y líneas largas se leen peor; "aire" grande solo alrededor del buscador (96 px). |
+| Rejilla y contenedor | Contenedor de 1200 px; rejilla de 4 columnas de precios | **Adaptamos** | Contenedor de 1152 px (antes 960), listado en 2 columnas desde 1024 px | Solo hay un tipo de contenido (tarjetas de problema); se aprovecha el ancho con columnas y no alargando las líneas de texto, que siguen en 65 caracteres; "aire" grande solo alrededor del buscador (96 px). |
 | Puntos de corte | 768 / 1024 / 1440 px | **Adaptamos** | 640 / 1024 px (ya definidos) | La mayoría de pantallas de móvil caben por debajo de 640 px; no hace falta un tercer salto. |
 | Zonas táctiles | 40 px en formularios, 44 px en móvil | **Adaptamos** | 44 px siempre | Un mismo tamaño en todas las pantallas evita fallos con el pulgar. |
 | Panel "dashboard" oscuro con maquetas | Capturas compuestas de producto con sombra | **Descartamos** | - | No hay panel de control. Si algún día se muestran cifras de `/api/resumen`, se usa una **tarjeta de cifra** normal: número en peso 800 con cifras tabulares, etiqueta debajo y las mismas reglas de tarjeta. |
@@ -196,7 +196,7 @@ Decisiones:
 - **Landmarks** `<header>`, `<nav aria-label="Principal">`, `<main>`, `<footer>`: los lectores de pantalla permiten saltar entre ellos.
 - **Aviso en el pie "no sustituye a su médico o farmacéutico"**: es información de salud y hay que evitar que se use como consejo médico.
 - **Fecha de actualización visible**: la confianza en un dato sanitario depende de saber cuán reciente es. Sale de `ultima_importacion` (`/api/salud` o `/api/resumen`) o de `actualizado_en` (detalle).
-- **Ancho máximo del contenido 960 px** (`--ancho-contenido`): líneas muy largas se leen mal en pantallas grandes.
+- **Ancho máximo del contenido 1152 px** (`--ancho-contenido`, antes 960 px: en monitores de 1920 px sobraba la mitad de la pantalla): el contenedor va centrado (`margin-inline: auto`). La legibilidad no depende del contenedor sino de `--ancho-lectura` (65 caracteres), que limita cada párrafo; para llenar el ancho, desde 1024 px el listado va en 2 columnas y el detalle reparte "Fechas" y "Datos del medicamento" lado a lado.
 
 ---
 
@@ -963,7 +963,7 @@ Fuente: AEMPS  [ Ver en la web de la AEMPS ]  (se abre en pestaña nueva, indica
 +--------------------------------------------------------------------+
 ```
 
-Columna central de `--chat-ancho` (768 px) dentro del contenido de 960 px. Por qué: líneas de 65 caracteres como máximo (apartado 5), y la conversación se lee como una columna, no como una página ancha.
+Columna central de `--chat-ancho` (768 px) dentro del contenido de 1152 px. Por qué: líneas de 65 caracteres como máximo (apartado 5), y la conversación se lee como una columna, no como una página ancha.
 
 #### 8.3.3 Wireframe de móvil (< 640 px)
 
@@ -1252,7 +1252,7 @@ Enfoque **mobile-first**: se escribe el CSS para móvil y se añaden `@media (mi
 |---|---|---|
 | < 640 px | Móvil | Una columna. Margen lateral 16 px. Titular a 36 px. Buscador: campo a todo el ancho y botón **debajo**, también a todo el ancho (56 px). Ejemplos en una fila que baja de línea si no cabe. "Más opciones" a todo el ancho; dentro, filtro de estado en vertical y casilla "Ocultar los vencidos" debajo, a todo el ancho. Tarjetas a todo el ancho. Navegación de la cabecera en línea, sin menú hamburguesa (solo 2 enlaces). |
 | 640 - 1023 px | Tableta | Campo y botón **en la misma fila** (botón integrado en la píldora). Margen 24 px. Tarjetas en una columna (más fácil de escanear con las fechas). |
-| >= 1024 px | Escritorio | Contenido centrado, máx. 960 px; panel del buscador centrado, máx. 704 px. Margen 32 px. Titular hasta 60 px. Detalle en dos columnas ("Qué ocurre" / "Datos del medicamento") solo si cabe sin apretar. |
+| >= 1024 px | Escritorio | Contenido centrado, máx. 1152 px; panel del buscador centrado, máx. 704 px. Margen 32 px. Titular hasta 60 px. Listado en 2 columnas; detalle con "Qué ocurre" a todo el ancho y "Fechas" y "Datos del medicamento" en dos columnas. |
 
 Notas:
 - Sin menú hamburguesa: esconder la navegación obliga a un clic extra y mucha gente mayor no reconoce el icono.

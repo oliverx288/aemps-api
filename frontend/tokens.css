@@ -232,7 +232,7 @@
   --sombra-lg: var(--elev-3);  /* (VALOR 2.2) panel del buscador; antes 0 8px 28px azul, 18 % */
 
   /* ---------- Layout ---------- */
-  --ancho-contenido: 60rem;  /* 960 px: ancho máximo del contenido */
+  --ancho-contenido: 72rem;  /* 1152 px: ancho máximo del contenido (antes 960 px: en monitores grandes sobraba la mitad de la pantalla). Los párrafos siguen limitados a --ancho-lectura (65ch) y el listado/detalle se reparten en 2 columnas desde 1024 px */
   --bp-medio:        40rem;  /* 640 px: referencia para @media (ver nota abajo) */
   --bp-grande:       64rem;  /* 1024 px */
 

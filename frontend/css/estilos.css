@@ -63,7 +63,7 @@ h1:focus { outline: none; box-shadow: none; }
 
 /* ---------- Layout ---------- */
 .contenedor {
-  max-width: var(--ancho-contenido); /* 960 px */
+  max-width: var(--ancho-contenido); /* 1152 px; centrado con margin-inline: auto */
   margin-inline: auto;
   padding-inline: var(--espacio-4);  /* 16 px en móvil; 24 y 32 px más abajo */
 }
@@ -675,6 +675,14 @@ input[type="radio"] {
 /* ---------- Escritorio (>= 1024 px) ---------- */
 @media (min-width: 64rem) {
   .contenedor { padding-inline: var(--espacio-6); }
+
+  /* Con el contenedor más ancho, el listado va en 2 columnas (las tarjetas de una fila
+     miden lo mismo) y el detalle reparte "Fechas" y "Datos" lado a lado. Así se aprovecha
+     el ancho SIN alargar las líneas de texto: los párrafos siguen en --ancho-lectura. */
+  .lista { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--separacion-tarjetas); }
+  #contenido-detalle { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--separacion-tarjetas); align-items: start; }
+  #contenido-detalle > * { grid-column: 1 / -1; }
+  #contenido-detalle > .tarjeta-detalle--media { grid-column: auto; height: 100%; }
   .portada { padding-block: var(--espacio-9) var(--espacio-7); } /* hasta 96 px de aire sobre el buscador */
 }
 
