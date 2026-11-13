@@ -1,38 +1,43 @@
 /* ==========================================================================
-   tokens.css - Tokens de diseño del proyecto AEMPS
+   tokens.css - Tokens de diseño del proyecto AEMPS (versión 2.0, estilo "limpio y vivo")
    Explicación completa de cada decisión: docs/DISENO.md
 
    Reglas de uso:
    - Los demás CSS NO deben escribir colores, tamaños o espacios "a mano":
      siempre var(--nombre). Así, cambiar un valor aquí lo cambia en toda la web.
-   - Todos los pares texto/fondo cumplen WCAG AA (ratios medidos y anotados).
+   - Todos los pares texto/fondo cumplen WCAG AA. Los ratios están medidos con un
+     script (fórmula de contraste de WCAG) y anotados junto a cada color.
+   - Paleta PROPIA: el azul eléctrico se eligió por su contraste, no copiando ninguna marca.
    ========================================================================== */
 
 :root {
   color-scheme: light dark; /* los controles nativos (inputs, scroll) se adaptan al tema */
 
   /* ---------- Colores base (tema claro) ---------- */
-  --color-fondo:            #FFFFFF; /* fondo de página */
-  --color-superficie:       #F3F6FA; /* tarjetas, cabecera, zonas destacadas */
-  --color-texto:            #1A2332; /* texto principal: 15,8:1 sobre fondo */
-  --color-texto-suave:      #4A5568; /* texto secundario: 7,5:1 sobre fondo, 6,9:1 sobre superficie */
-  --color-borde:            #6B7A8C; /* bordes de controles: 4,4:1 (mín. 3:1 para componentes UI) */
-  --color-borde-suave:      #D5DCE5; /* separadores decorativos (no definen un control) */
+  --color-fondo:            #FFFFFF; /* fondo de página: mucho blanco */
+  --color-superficie:       #F4F7FF; /* tarjetas de resultado: blanco con un toque azul */
+  --color-realce:           #EAF0FF; /* panel grande del buscador de la portada */
+  --color-texto:            #0E1A3A; /* texto principal: 17,1:1 sobre fondo, 16,0:1 sobre superficie, 15,0:1 sobre realce */
+  --color-texto-suave:      #44506F; /* secundario: 8,0:1 sobre fondo, 7,5:1 sobre superficie, 7,0:1 sobre realce */
+  --color-borde:            #5A6788; /* bordes de controles: 5,6:1 sobre fondo, 4,9:1 sobre realce (mín. 3:1) */
+  --color-borde-suave:      #D9DFEF; /* separadores decorativos (no definen un control) */
 
-  /* ---------- Acción principal ---------- */
-  --color-primario:         #0B5CAD; /* enlaces y botón: 6,7:1 sobre fondo */
-  --color-primario-hover:   #084A8C; /* al pasar el ratón: 8,9:1 con texto blanco */
-  --color-sobre-primario:   #FFFFFF; /* texto dentro del botón primario: 6,7:1 */
+  /* ---------- Acción principal: azul eléctrico propio ---------- */
+  --color-primario:         #1F3FE0; /* botón y enlaces: 7,4:1 sobre fondo, 6,9:1 sobre superficie, 6,5:1 sobre realce */
+  --color-primario-hover:   #1632B8; /* al pasar el ratón: 9,6:1 con texto blanco */
+  --color-sobre-primario:   #FFFFFF; /* texto dentro del botón primario: 7,4:1 (9,6:1 en hover) */
+  --color-primario-suave:   #E4EAFF; /* relleno suave de los ejemplos clicables y del contador de filtros */
+  --color-primario-suave-texto: #1632B8; /* 8,0:1 sobre primario-suave, 9,6:1 sobre fondo */
 
   /* ---------- Foco de teclado ---------- */
-  --color-foco:             #0B5CAD; /* 6,7:1 sobre fondo; el contorno se dibuja además con halo blanco */
+  --color-foco:             #1632B8; /* 9,6:1 sobre fondo, 9,0:1 sobre superficie; va separado del elemento por un halo */
   --foco-grosor:            3px;
   --foco-separacion:        2px;
-  --foco-halo:              #FFFFFF; /* halo para que se vea también sobre fondos de color */
+  --foco-halo:              #FFFFFF; /* halo entre elemento y anillo: asegura el contraste también sobre botones de color */
 
   /* ---------- Estados semánticos (par fondo + texto, siempre juntos) ---------- */
   --estado-activo-fondo:    #FDECEC; /* problema de suministro ACTIVO */
-  --estado-activo-texto:    #9B1C1C; /* 7,1:1 */
+  --estado-activo-texto:    #9B1C1C; /* 7,1:1 sobre su fondo, 7,6:1 sobre superficie */
   --estado-resuelto-fondo:  #E6F4E7; /* problema RESUELTO */
   --estado-resuelto-texto:  #1B5E20; /* 6,9:1 */
   --estado-aviso-fondo:     #FFF3D6; /* avisos: "datos pueden estar desactualizados" */
@@ -43,20 +48,29 @@
   --estado-error-texto:     #9B1C1C;
 
   /* Vencido: la fecha de fin prevista ya pasó (campo `vencido` de la API, independiente de `estado`).
-     Violeta a propósito: no es rojo (activo/error), ni verde (resuelto), ni ámbar (aviso de datos).
-     Se usa SIEMPRE con palabra "Vencido" + icono de reloj + borde discontinuo (nunca solo el color). */
+     Violeta a propósito: no es rojo (activo/error), ni verde (resuelto), ni ámbar (aviso de datos),
+     ni azul (acción principal). Se usa SIEMPRE con palabra "Vencido" + icono de reloj + borde discontinuo. */
   --estado-vencido-fondo:   #F1EAF8;
   --estado-vencido-texto:   #4C2A78; /* 9,4:1 sobre su fondo, 11,0:1 sobre blanco */
   --estado-vencido-borde:   #7A5BA6; /* 4,6:1 sobre su fondo, 5,4:1 sobre blanco (mín. 3:1) */
   --estado-vencido-borde-estilo: dashed; /* la forma del borde refuerza el color (ningún otro estado lo usa) */
 
-  /* ---------- Chip "Tipo N" (neutro: el número no tiene significado publicado, no se colorea) ---------- */
+  /* ---------- Texto del tipo de problema / chip "Tipo N" (neutro: no se colorea por tipo) ---------- */
   --tipo-fondo:             var(--color-superficie);
-  --tipo-texto:             var(--color-texto); /* 14,6:1 sobre superficie */
-  --tipo-borde:             var(--color-borde); /* 4,1:1 sobre superficie (mín. 3:1) */
+  --tipo-texto:             var(--color-texto); /* 16,0:1 sobre superficie */
+  --tipo-borde:             var(--color-borde); /* 5,3:1 sobre superficie (mín. 3:1) */
 
   /* ---------- Casilla de verificación (filtro "Ocultar los vencidos") ---------- */
   --casilla-tamano:         1.5rem;  /* 24 px visibles; el label completo mide >= 44 px de alto */
+
+  /* ---------- Buscador grande de la portada ---------- */
+  --buscador-alto:          4rem;    /* 64 px: campo y botón grandes, imposibles de no ver */
+  --buscador-ancho:         44rem;   /* 704 px: ancho máximo del buscador centrado */
+  --buscador-radio:         var(--radio-pildora); /* forma de píldora: transmite "escribe aquí" */
+  --buscador-borde:         var(--color-borde);   /* 5,6:1 sobre fondo; 4,9:1 sobre realce */
+  --ejemplo-fondo:          var(--color-primario-suave); /* ejemplos clicables (ibuprofeno, amoxicilina) */
+  --ejemplo-texto:          var(--color-primario-suave-texto); /* 8,0:1 */
+  --ejemplo-borde:          var(--color-primario);       /* 6,5:1 sobre realce: el chip se ve como botón */
 
   /* ---------- Tipografía ---------- */
   /* Fuentes del sistema: carga instantánea, sin servidores externos, muy legibles */
@@ -68,14 +82,21 @@
   --texto-base: 1.125rem;  /* 18 px: texto de lectura (más grande que lo habitual, a propósito) */
   --texto-md:   1.25rem;   /* 20 px: títulos de tarjeta */
   --texto-lg:   1.5rem;    /* 24 px: título de sección */
-  --texto-xl:   2rem;      /* 32 px: título de página */
+  --texto-xl:   2rem;      /* 32 px: título de página interior (detalle) */
+  --texto-2xl:  2.5rem;    /* 40 px: titular de sección grande */
+  /* Titular de la portada: crece con la pantalla (36 px en móvil, hasta 60 px en escritorio).
+     El mínimo y el máximo están en rem, así que respeta el tamaño de letra del navegador. */
+  --texto-hero: clamp(2.25rem, 1.5rem + 3.5vw, 3.75rem);
 
   --peso-normal:    400;
   --peso-semi:      600;
   --peso-negrita:   700;
+  --peso-extra:     800;   /* titulares grandes: peso fuerte */
 
   --interlineado-texto:   1.6;  /* lectura cómoda */
   --interlineado-titulo:  1.25;
+  --interlineado-hero:    1.1;  /* titulares grandes: más apretado se lee mejor */
+  --espaciado-hero:       -0.02em; /* titulares grandes: letras algo más juntas, aspecto firme */
   --ancho-lectura:        65ch; /* líneas largas cansan: límite de caracteres por línea */
 
   /* ---------- Espaciado (escala de 4 px; 1 rem = 16 px) ---------- */
@@ -87,19 +108,22 @@
   --espacio-6:  2rem;     /* 32 px */
   --espacio-7:  3rem;     /* 48 px */
   --espacio-8:  4rem;     /* 64 px */
+  --espacio-9:  6rem;     /* 96 px: aire grande alrededor del buscador de la portada */
 
   /* ---------- Tamaños mínimos táctiles ---------- */
   --objetivo-minimo: 2.75rem; /* 44 px: alto mínimo de botones, enlaces de acción y campos */
 
   /* ---------- Forma y profundidad ---------- */
-  --radio-sm:   0.25rem;
-  --radio-md:   0.5rem;   /* campos, botones */
-  --radio-lg:   0.75rem;  /* tarjetas */
-  --radio-pildora: 999px; /* etiquetas de estado */
+  --radio-sm:   0.5rem;
+  --radio-md:   0.75rem;  /* campos, botones pequeños */
+  --radio-lg:   1.25rem;  /* tarjetas: bien redondeadas */
+  --radio-xl:   1.75rem;  /* panel grande del buscador */
+  --radio-pildora: 999px; /* buscador, botón Buscar, etiquetas de estado, ejemplos */
   --borde-grosor: 2px;    /* bordes algo gruesos: se ven mejor con baja visión */
 
-  --sombra-sm: 0 1px 2px rgba(26, 35, 50, 0.12);
-  --sombra-md: 0 2px 8px rgba(26, 35, 50, 0.14);
+  --sombra-sm: 0 1px 2px rgba(14, 26, 58, 0.10);
+  --sombra-md: 0 4px 16px rgba(14, 26, 58, 0.10);
+  --sombra-lg: 0 8px 28px rgba(31, 63, 224, 0.18); /* solo el buscador de la portada */
 
   /* ---------- Layout ---------- */
   --ancho-contenido: 60rem;  /* 960 px: ancho máximo del contenido */
@@ -120,22 +144,25 @@
    ========================================================================== */
 @media (prefers-color-scheme: dark) {
   :root {
-    --color-fondo:            #0F1720;
-    --color-superficie:       #18222F;
-    --color-texto:            #E8EDF3; /* 15,3:1 sobre fondo, 13,6:1 sobre superficie */
-    --color-texto-suave:      #A9B6C6; /* 8,8:1 sobre fondo, 7,8:1 sobre superficie */
-    --color-borde:            #7C8CA0; /* 5,3:1 */
-    --color-borde-suave:      #2C3A4C;
+    --color-fondo:            #0B1124;
+    --color-superficie:       #151D38;
+    --color-realce:           #1B2547;
+    --color-texto:            #EEF1FA; /* 16,6:1 sobre fondo, 14,7:1 sobre superficie, 13,3:1 sobre realce */
+    --color-texto-suave:      #AEB8D4; /* 9,5:1 sobre fondo, 8,4:1 sobre superficie, 7,6:1 sobre realce */
+    --color-borde:            #8391B5; /* 6,0:1 sobre fondo, 5,3:1 sobre superficie, 4,8:1 sobre realce */
+    --color-borde-suave:      #2A3558;
 
-    --color-primario:         #7DB8F5; /* 8,6:1 sobre fondo */
-    --color-primario-hover:   #A8D0FA;
-    --color-sobre-primario:   #0F1720; /* texto oscuro sobre botón claro: 8,6:1 */
+    --color-primario:         #8EA6FF; /* 8,1:1 sobre fondo, 7,2:1 sobre superficie, 6,5:1 sobre realce */
+    --color-primario-hover:   #B2C2FF; /* 10,8:1 sobre fondo */
+    --color-sobre-primario:   #0B1124; /* texto oscuro sobre botón claro: 8,1:1 (10,8:1 en hover) */
+    --color-primario-suave:   #222E5C;
+    --color-primario-suave-texto: #B2C2FF; /* 7,5:1 sobre primario-suave, 10,8:1 sobre fondo */
 
-    --color-foco:             #7DB8F5;
-    --foco-halo:              #0F1720;
+    --color-foco:             #8EA6FF; /* 8,1:1 sobre fondo, 7,2:1 sobre superficie */
+    --foco-halo:              #0B1124;
 
     --estado-activo-fondo:    #3A1515;
-    --estado-activo-texto:    #FFB4B4; /* 9,6:1 */
+    --estado-activo-texto:    #FFB4B4; /* 9,6:1 sobre su fondo, 9,8:1 sobre superficie */
     --estado-resuelto-fondo:  #12301A;
     --estado-resuelto-texto:  #9FDDA3; /* 9,1:1 */
     --estado-aviso-fondo:     #3A2A05;
@@ -147,10 +174,11 @@
 
     --estado-vencido-fondo:   #2A1A40;
     --estado-vencido-texto:   #DCC8F5; /* 10,3:1 sobre su fondo */
-    --estado-vencido-borde:   #A98BD6; /* 5,6:1 sobre su fondo, 6,3:1 sobre página (mín. 3:1) */
+    --estado-vencido-borde:   #A98BD6; /* 5,6:1 sobre su fondo, 6,6:1 sobre página (mín. 3:1) */
 
     --sombra-sm: 0 1px 2px rgba(0, 0, 0, 0.5);
-    --sombra-md: 0 2px 8px rgba(0, 0, 0, 0.6);
+    --sombra-md: 0 4px 16px rgba(0, 0, 0, 0.55);
+    --sombra-lg: 0 8px 28px rgba(0, 0, 0, 0.6);
   }
 }
 
