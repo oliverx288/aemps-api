@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<!--
+  index.html - Estructura de la web (una sola página, dos vistas: listado y detalle).
+  - El diseño está en docs/DISENO.md y los valores (colores, tamaños) en tokens.css.
+  - Los datos de la API se pintan desde js/app.js SOLO con textContent (nunca innerHTML).
+  - La vista que no toca se oculta con el atributo "hidden".
+-->
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <!-- Sin "user-scalable=no": la persona puede ampliar con zoom -->
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Problemas de suministro de medicamentos</title>
+  <meta name="description" content="Consulte los problemas de suministro de medicamentos comunicados por la AEMPS.">
+  <!-- Orden importante: primero los tokens (variables), luego nuestros estilos que las usan -->
+  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="css/estilos.css">
+</head>
+<body>
+
+  <!-- Primer elemento enfocable: quien usa teclado salta la cabecera con Tab + Intro -->
+  <a class="saltar" href="#contenido">Saltar al contenido</a>
+
+  <header class="cabecera">
+    <div class="contenedor cabecera__interior">
+      <!-- No es un h1: el h1 es el título de cada vista (uno por vista) -->
+      <p class="cabecera__titulo">Problemas de suministro de medicamentos</p>
+      <p class="cabecera__subtitulo">Información oficial de la Agencia Española de Medicamentos y Productos Sanitarios (AEMPS)</p>
+      <nav aria-label="Principal">
+        <!-- El Asistente (chatbot) se añadirá cuando la API deje de responder 501 -->
+        <ul class="nav">
+          <li><a href="#/">Buscador</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Solo se rellena si se abre con ?simulado=1 (datos de ejemplo para probar) -->
+  <div id="banner-simulado" class="contenedor" hidden></div>
+
+  <main id="contenido" class="contenedor">
+
+    <!-- ================= VISTA 1: buscador + listado ================= -->
+    <section id="vista-listado" aria-labelledby="titulo-listado">
+      <h1 id="titulo-listado" tabindex="-1">¿Falta algún medicamento?</h1>
+      <p class="intro">Consulte los problemas de suministro comunicados por la AEMPS.</p>
+
+      <!-- novalidate: validamos nosotros para dar mensajes claros en español -->
+      <form id="formulario" class="buscador" role="search" novalidate>
+        <label for="campo-busqueda" class="etiqueta">Buscar un medicamento</label>
+        <p id="ayuda-busqueda" class="ayuda">Escriba el nombre o parte del nombre. Ejemplo: amoxicilina</p>
+        <p id="error-busqueda" class="error-campo" hidden></p>
+        <div class="buscador__fila">
+          <input type="search" id="campo-busqueda" name="q" autocomplete="off"
+                 aria-describedby="ayuda-busqueda error-busqueda">
+          <button type="submit" class="boton boton--primario">Buscar</button>
+        </div>
+
+        <fieldset class="filtro-estado">
+          <legend>Estado</legend>
+          <div class="opcion">
+            <input type="radio" id="estado-activo" name="estado" value="activo" checked>
+            <label for="estado-activo">Activos</label>
+          </div>
+          <div class="opcion">
+            <input type="radio" id="estado-resuelto" name="estado" value="resuelto">
+            <label for="estado-resuelto">Resueltos</label>
+          </div>
+          <div class="opcion">
+            <input type="radio" id="estado-todos" name="estado" value="todos">
+            <label for="estado-todos">Todos</label>
+          </div>
+        </fieldset>
+
+        <div class="casilla">
+          <input type="checkbox" id="ocultar-vencidos" name="ocultar_vencidos" aria-describedby="ayuda-vencidos">
+          <label for="ocultar-vencidos">Ocultar los vencidos</label>
+        </div>
+        <p id="ayuda-vencidos" class="ayuda ayuda--casilla">Oculta los problemas cuya fecha de fin prevista ya pasó.</p>
+
+        <div class="orden">
+          <label for="orden" class="etiqueta-simple">Ordenar por</label>
+          <select id="orden" name="orden">
+            <option value="fecha_inicio_desc">Inicio más reciente primero</option>
+            <option value="fecha_inicio_asc">Inicio más antiguo primero</option>
+            <option value="nombre">Nombre (de la A a la Z)</option>
+          </select>
+        </div>
+      </form>
+
+      <h2 id="titulo-resultados">Resultados</h2>
+      <!-- Región viva: el lector de pantalla anuncia aquí el nuevo total al buscar o filtrar -->
+      <p id="contador" class="contador" role="status" aria-live="polite"></p>
+
+      <!-- Zona que cambia: mensajes (inicial, cargando, errores...) y la lista de tarjetas -->
+      <div id="zona-resultados" aria-busy="false">
+        <div id="mensajes"></div>
+        <ul id="lista" class="lista"></ul>
+      </div>
+
+      <nav id="paginacion" class="paginacion" aria-label="Paginación de resultados" hidden>
+        <button type="button" id="pag-anterior" class="boton boton--secundario">Anterior</button>
+        <span id="pag-estado" class="paginacion__texto"></span>
+        <button type="button" id="pag-siguiente" class="boton boton--secundario">Siguiente</button>
+      </nav>
+    </section>
+
+    <!-- ================= VISTA 2: detalle de un problema ================= -->
+    <section id="vista-detalle" aria-labelledby="titulo-detalle" hidden>
+      <p><a id="enlace-volver" class="volver" href="#/"><span aria-hidden="true">&larr;</span> Volver al listado</a></p>
+      <h1 id="titulo-detalle" tabindex="-1">Problema de suministro</h1>
+      <div id="contenido-detalle"></div>
+    </section>
+
+  </main>
+
+  <footer class="pie">
+    <div class="contenedor">
+      <p>Fuente: AEMPS. Esta web es informativa y no sustituye el consejo de su médico o farmacéutico.</p>
+      <p id="pie-fecha"></p>
+    </div>
+  </footer>
+
+  <script src="js/app.js"></script>
+</body>
+</html>

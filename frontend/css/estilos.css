@@ -1,0 +1,436 @@
+/* ==========================================================================
+   estilos.css - Estilos de la web de problemas de suministro (AEMPS)
+
+   - Los valores (colores, tamaños, espacios) vienen de ../tokens.css, que
+     index.html carga ANTES que este archivo. Aquí solo se escribe var(--nombre).
+   - Mobile-first: el CSS base es para móvil y los @media (min-width) amplían.
+     (Las variables CSS no funcionan dentro de @media: se usan 40rem y 64rem.)
+   - Decisiones y motivos: docs/DISENO.md
+   ========================================================================== */
+
+/* ---------- Base ---------- */
+*, *::before, *::after { box-sizing: border-box; }
+
+html { font-size: 100%; } /* respeta el tamaño de letra elegido en el navegador */
+
+body {
+  margin: 0;
+  background: var(--color-fondo);
+  color: var(--color-texto);
+  font-family: var(--fuente-base);
+  font-size: var(--texto-base);
+  line-height: var(--interlineado-texto);
+}
+
+h1, h2, h3 { line-height: var(--interlineado-titulo); margin: 0 0 var(--espacio-3); }
+h1 { font-size: var(--texto-xl); }
+h2 { font-size: var(--texto-lg); margin-top: var(--espacio-6); }
+h3 { font-size: var(--texto-md); }
+
+p { margin: 0 0 var(--espacio-3); max-width: var(--ancho-lectura); }
+
+a { color: var(--color-primario); text-decoration: underline; } /* enlaces siempre subrayados */
+a:hover { color: var(--color-primario-hover); }
+
+/* ---------- Foco visible (DISENO.md 10.2) ----------
+   Contorno de 3 px con 2 px de separación. La sombra pinta el "halo" del color
+   de fondo en la separación y por fuera, para que se vea sobre cualquier superficie. */
+:focus-visible {
+  outline: var(--foco-grosor) solid var(--color-foco);
+  outline-offset: var(--foco-separacion);
+  box-shadow: 0 0 0 calc(var(--foco-separacion) + var(--foco-grosor) + 2px) var(--foco-halo);
+}
+
+/* Los títulos reciben foco por código (tabindex="-1") al cambiar de vista:
+   no hace falta dibujarles contorno, porque no son controles. */
+h1:focus { outline: none; box-shadow: none; }
+
+/* ---------- Layout ---------- */
+.contenedor {
+  max-width: var(--ancho-contenido);
+  margin-inline: auto;
+  padding-inline: var(--espacio-4);
+}
+
+main { padding-block: var(--espacio-5) var(--espacio-7); }
+
+/* Texto solo para lectores de pantalla (sigue en el árbol de accesibilidad) */
+.solo-lector {
+  position: absolute;
+  width: 1px; height: 1px;
+  margin: -1px; padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Enlace "Saltar al contenido": invisible hasta recibir foco */
+.saltar {
+  position: absolute;
+  left: var(--espacio-2);
+  top: var(--espacio-2);
+  transform: translateY(-300%);
+  background: var(--color-primario);
+  color: var(--color-sobre-primario);
+  padding: var(--espacio-3) var(--espacio-4);
+  border-radius: var(--radio-md);
+  font-weight: var(--peso-semi);
+  z-index: 10;
+}
+.saltar:focus { transform: translateY(0); }
+
+/* ---------- Cabecera y pie ---------- */
+.cabecera {
+  background: var(--color-superficie);
+  border-bottom: var(--borde-grosor) solid var(--color-borde-suave);
+  padding-block: var(--espacio-4);
+}
+.cabecera__titulo { font-size: var(--texto-md); font-weight: var(--peso-negrita); margin: 0; }
+.cabecera__subtitulo { font-size: var(--texto-sm); color: var(--color-texto-suave); margin: 0 0 var(--espacio-2); }
+
+.nav { list-style: none; margin: 0; padding: 0; display: flex; gap: var(--espacio-4); }
+.nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--objetivo-minimo);
+  font-weight: var(--peso-semi);
+}
+
+.pie {
+  background: var(--color-superficie);
+  border-top: var(--borde-grosor) solid var(--color-borde-suave);
+  padding-block: var(--espacio-5);
+  font-size: var(--texto-sm);
+  color: var(--color-texto-suave);
+}
+.pie p { margin-bottom: var(--espacio-2); }
+
+/* Banner del modo simulado (solo se ve con ?simulado=1) */
+#banner-simulado { margin-top: var(--espacio-4); }
+
+/* ---------- Botones ---------- */
+.boton {
+  font: inherit;
+  font-weight: var(--peso-semi);
+  min-height: var(--objetivo-minimo);
+  padding: var(--espacio-2) var(--espacio-5);
+  border: var(--borde-grosor) solid var(--color-primario);
+  border-radius: var(--radio-md);
+  cursor: pointer;
+  transition: background-color var(--transicion), color var(--transicion);
+}
+.boton:active { transform: translateY(1px); }
+
+.boton--primario { background: var(--color-primario); color: var(--color-sobre-primario); }
+.boton--primario:hover { background: var(--color-primario-hover); border-color: var(--color-primario-hover); }
+
+.boton--secundario { background: transparent; color: var(--color-primario); }
+.boton--secundario:hover { color: var(--color-primario-hover); border-color: var(--color-primario-hover); }
+
+/* Deshabilitado: borde y texto grises. Se usa aria-disabled (el botón sigue
+   enfocable, así el foco no se pierde al llegar a la última página). */
+.boton[aria-disabled="true"] {
+  color: var(--color-texto-suave);
+  border-color: var(--color-borde);
+  cursor: not-allowed;
+}
+.boton[aria-disabled="true"]:hover { color: var(--color-texto-suave); border-color: var(--color-borde); }
+.boton[aria-disabled="true"]:active { transform: none; }
+
+.volver {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--espacio-2);
+  min-height: var(--objetivo-minimo);
+  font-weight: var(--peso-semi);
+}
+
+/* ---------- Buscador y filtros ---------- */
+.intro { color: var(--color-texto-suave); }
+
+.buscador { margin-bottom: var(--espacio-5); }
+
+.etiqueta { display: block; font-weight: var(--peso-negrita); margin-bottom: var(--espacio-1); }
+.etiqueta-simple { font-weight: var(--peso-semi); }
+
+.ayuda { font-size: var(--texto-sm); color: var(--color-texto-suave); margin-bottom: var(--espacio-2); }
+
+/* Mensaje de error junto al campo (con texto "Error:", no solo color) */
+.error-campo {
+  font-size: var(--texto-sm);
+  font-weight: var(--peso-semi);
+  color: var(--estado-error-texto);
+  background: var(--estado-error-fondo);
+  border-left: 0.375rem solid var(--estado-error-texto);
+  padding: var(--espacio-2) var(--espacio-3);
+  border-radius: var(--radio-sm);
+}
+.error-campo[hidden] { display: none; }
+
+/* Móvil: campo y botón en columna, a todo el ancho */
+.buscador__fila { display: flex; flex-direction: column; gap: var(--espacio-3); }
+
+input[type="search"], select {
+  font: inherit;
+  color: var(--color-texto);
+  background: var(--color-fondo);
+  min-height: 3rem; /* 48 px */
+  padding: var(--espacio-2) var(--espacio-3);
+  border: var(--borde-grosor) solid var(--color-borde);
+  border-radius: var(--radio-md);
+  width: 100%;
+}
+input[type="search"][aria-invalid="true"] { border-color: var(--estado-error-texto); }
+
+.filtro-estado {
+  border: 0;
+  margin: var(--espacio-4) 0 0;
+  padding: 0;
+}
+.filtro-estado legend { font-weight: var(--peso-negrita); padding: 0; margin-bottom: var(--espacio-1); }
+
+/* Radios y casilla: el elemento nativo + una zona pulsable de al menos 44 px */
+.opcion, .casilla {
+  display: flex;
+  align-items: center;
+  gap: var(--espacio-2);
+  min-height: var(--objetivo-minimo);
+}
+.opcion label { flex: 1; display: flex; align-items: center; min-height: var(--objetivo-minimo); cursor: pointer; }
+
+input[type="radio"] {
+  width: var(--casilla-tamano);
+  height: var(--casilla-tamano);
+  margin: 0;
+  accent-color: var(--color-primario);
+  flex: none;
+}
+
+/* Casilla propia: 24 px, borde de 2 px y marca de verificación dibujada con
+   bordes (una FORMA, así marcada/desmarcada se distingue sin ver colores). */
+.casilla { margin-top: var(--espacio-3); }
+.casilla input[type="checkbox"] {
+  appearance: none;
+  -webkit-appearance: none;
+  flex: none;
+  width: var(--casilla-tamano);
+  height: var(--casilla-tamano);
+  margin: 0;
+  border: var(--borde-grosor) solid var(--color-borde);
+  border-radius: var(--radio-sm);
+  background: var(--color-fondo);
+  display: grid;
+  place-content: center;
+  cursor: pointer;
+}
+.casilla input[type="checkbox"]::after {
+  content: "";
+  width: 0.375rem;
+  height: 0.75rem;
+  border: solid var(--color-sobre-primario);
+  border-width: 0 3px 3px 0;
+  transform: rotate(45deg) translate(-1px, -1px);
+  visibility: hidden;
+}
+.casilla input[type="checkbox"]:checked { background: var(--color-primario); border-color: var(--color-primario); }
+.casilla input[type="checkbox"]:checked::after { visibility: visible; }
+.casilla input[type="checkbox"]:disabled { border-color: var(--color-texto-suave); background: var(--color-superficie); cursor: not-allowed; }
+.casilla label { flex: 1; min-height: var(--objetivo-minimo); display: flex; align-items: center; cursor: pointer; }
+.casilla input:disabled + label { color: var(--color-texto-suave); cursor: not-allowed; }
+
+/* El foco se dibuja alrededor de casilla Y texto a la vez (DISENO.md 10.2) */
+.casilla input[type="checkbox"]:focus-visible { outline: none; box-shadow: none; }
+.casilla:has(input:focus-visible) {
+  outline: var(--foco-grosor) solid var(--color-foco);
+  outline-offset: var(--foco-separacion);
+  box-shadow: 0 0 0 calc(var(--foco-separacion) + var(--foco-grosor) + 2px) var(--foco-halo);
+  border-radius: var(--radio-sm);
+}
+
+/* Ayuda alineada con el texto del label (casilla 24 px + hueco 8 px) */
+.ayuda--casilla { margin-left: calc(var(--casilla-tamano) + var(--espacio-2)); margin-bottom: 0; }
+
+.orden { margin-top: var(--espacio-4); display: flex; flex-direction: column; gap: var(--espacio-1); }
+
+/* ---------- Contador y mensajes ---------- */
+.contador { font-weight: var(--peso-semi); min-height: 1.6em; }
+
+/* Caja de mensaje: borde izquierdo grueso + palabra inicial + color (nunca solo color) */
+.mensaje {
+  border-left: 0.5rem solid currentColor;
+  border-radius: var(--radio-md);
+  padding: var(--espacio-4);
+  margin-bottom: var(--espacio-4);
+}
+.mensaje p { margin-bottom: var(--espacio-3); }
+.mensaje p:last-child { margin-bottom: 0; }
+.mensaje__texto { margin: 0; }
+.mensaje__etiqueta { font-weight: var(--peso-negrita); }
+.mensaje__botones { margin-top: var(--espacio-3); display: flex; flex-wrap: wrap; gap: var(--espacio-3); }
+.mensaje--info  { background: var(--estado-info-fondo);  color: var(--estado-info-texto); }
+.mensaje--error { background: var(--estado-error-fondo); color: var(--estado-error-texto); }
+.mensaje--aviso { background: var(--estado-aviso-fondo); color: var(--estado-aviso-texto); }
+/* Los botones secundarios dentro de un mensaje heredan su color para no perder contraste */
+.mensaje .boton--secundario { color: inherit; border-color: currentColor; }
+
+/* Aviso de "vencido" en el detalle: violeta + borde discontinuo */
+.mensaje--vencido {
+  background: var(--estado-vencido-fondo);
+  color: var(--estado-vencido-texto);
+  border: var(--borde-grosor) var(--estado-vencido-borde-estilo) var(--estado-vencido-borde);
+  border-left-width: 0.5rem;
+}
+
+/* Cargando: círculo que gira + texto (el texto siempre está) */
+.cargando { display: flex; align-items: center; gap: var(--espacio-3); padding: var(--espacio-4) 0; }
+.cargando__giro {
+  flex: none;
+  width: 1.5rem; height: 1.5rem;
+  border: 3px solid var(--color-borde-suave);
+  border-top-color: var(--color-primario);
+  border-radius: 50%;
+  animation: giro 0.9s linear infinite;
+}
+@keyframes giro { to { transform: rotate(360deg); } }
+
+/* ---------- Lista de tarjetas ---------- */
+.lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--espacio-4); }
+
+.tarjeta {
+  position: relative; /* para extender el enlace del título a toda la tarjeta */
+  background: var(--color-superficie);
+  border: var(--borde-grosor) solid var(--color-borde-suave);
+  border-radius: var(--radio-lg);
+  box-shadow: var(--sombra-sm);
+  padding: var(--espacio-4);
+}
+.tarjeta:hover { border-color: var(--color-borde); }
+.tarjeta h3 { margin-bottom: var(--espacio-2); overflow-wrap: anywhere; }
+
+/* El enlace real es el título; su ::after cubre toda la tarjeta (un solo punto de foco) */
+.tarjeta__enlace { color: var(--color-texto); text-decoration: underline; }
+.tarjeta__enlace::after { content: ""; position: absolute; inset: 0; border-radius: var(--radio-lg); }
+.tarjeta__enlace:hover { color: var(--color-primario); }
+/* El foco se dibuja alrededor de toda la tarjeta, no solo del texto */
+.tarjeta__enlace:focus-visible { outline: none; box-shadow: none; }
+.tarjeta__enlace:focus-visible::after {
+  outline: var(--foco-grosor) solid var(--color-foco);
+  outline-offset: var(--foco-separacion);
+  box-shadow: 0 0 0 calc(var(--foco-separacion) + var(--foco-grosor) + 2px) var(--foco-halo);
+}
+
+.tarjeta__fila { display: flex; flex-wrap: wrap; align-items: center; gap: var(--espacio-2) var(--espacio-4); margin-bottom: var(--espacio-2); }
+.tarjeta__dato { margin: 0 0 var(--espacio-1); }
+.tarjeta__suave { color: var(--color-texto-suave); }
+.tarjeta__obs {
+  color: var(--color-texto-suave);
+  font-size: var(--texto-sm);
+  /* recortado a 2 líneas; el texto completo está en el detalle */
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.tarjeta__ver { margin: var(--espacio-2) 0 0; text-align: right; font-weight: var(--peso-semi); color: var(--color-primario); }
+
+.cn { font-family: var(--fuente-mono); }
+
+/* ---------- Etiquetas (estado, vencido) y chip de tipo ---------- */
+.insignias { display: flex; flex-wrap: wrap; gap: var(--espacio-2); margin-bottom: var(--espacio-2); }
+
+.insignia {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--espacio-1);
+  min-height: 2rem; /* 32 px: no es un control */
+  padding: 0 var(--espacio-3);
+  border: var(--borde-grosor) solid transparent;
+  border-radius: var(--radio-pildora);
+  font-size: var(--texto-sm);
+  font-weight: var(--peso-semi);
+  line-height: 1;
+}
+.insignia--activo   { background: var(--estado-activo-fondo);   color: var(--estado-activo-texto);   border-color: var(--estado-activo-texto); }
+.insignia--resuelto { background: var(--estado-resuelto-fondo); color: var(--estado-resuelto-texto); border-color: var(--estado-resuelto-texto); }
+/* Vencido: palabra + icono de reloj + borde DISCONTINUO (refuerzo que no depende del color) */
+.insignia--vencido {
+  background: var(--estado-vencido-fondo);
+  color: var(--estado-vencido-texto);
+  border-color: var(--estado-vencido-borde);
+  border-style: var(--estado-vencido-borde-estilo);
+}
+.insignia svg { width: 1rem; height: 1rem; fill: currentColor; flex: none; }
+
+.chip-tipo {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2rem;
+  padding: 0 var(--espacio-3);
+  background: var(--tipo-fondo);
+  color: var(--tipo-texto);
+  border: var(--borde-grosor) solid var(--tipo-borde);
+  border-radius: var(--radio-pildora);
+  font-size: var(--texto-sm);
+}
+
+/* ---------- Paginación ---------- */
+.paginacion {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espacio-3);
+  margin-top: var(--espacio-5);
+}
+.paginacion[hidden] { display: none; }
+.paginacion__texto { font-weight: var(--peso-semi); }
+
+/* ---------- Detalle ---------- */
+#vista-detalle h2 { margin-top: var(--espacio-5); }
+.observaciones { max-width: var(--ancho-lectura); overflow-wrap: anywhere; }
+
+.datos { margin: 0; }
+.datos dt { font-weight: var(--peso-negrita); margin-top: var(--espacio-3); }
+.datos dd { margin: 0; }
+.datos .nota { color: var(--color-texto-suave); font-size: var(--texto-sm); margin: var(--espacio-1) 0 0; }
+.datos .suave { color: var(--color-texto-suave); }
+
+.fuente { margin-top: var(--espacio-5); }
+
+/* ---------- Tableta (>= 640 px) ---------- */
+@media (min-width: 40rem) {
+  .contenedor { padding-inline: var(--espacio-5); }
+
+  /* Campo y botón en la misma fila */
+  .buscador__fila { flex-direction: row; }
+  .buscador__fila input[type="search"] { flex: 1; }
+
+  /* Estado en horizontal */
+  .filtro-estado { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--espacio-5); }
+  .filtro-estado legend { float: left; margin: 0 var(--espacio-5) 0 0; }
+  .opcion label { flex: none; padding-right: var(--espacio-2); }
+
+  .orden { flex-direction: row; align-items: center; gap: var(--espacio-3); }
+  select { width: auto; }
+}
+
+/* ---------- Escritorio (>= 1024 px) ---------- */
+@media (min-width: 64rem) {
+  .contenedor { padding-inline: var(--espacio-6); }
+}
+
+/* ---------- Preferencias del sistema ---------- */
+/* Sin movimiento: se oculta el giro (queda el texto "Cargando resultados...") */
+@media (prefers-reduced-motion: reduce) {
+  .cargando__giro { animation: none; display: none; }
+  .boton:active { transform: none; }
+}
+
+/* Modo de alto contraste de Windows: los colores se sustituyen, así que nos
+   apoyamos en bordes (el borde discontinuo de "Vencido" sigue distinguiéndolo). */
+@media (forced-colors: active) {
+  .insignia, .chip-tipo, .tarjeta { border-color: CanvasText; }
+  .insignia--vencido { border-color: CanvasText; border-style: dashed; }
+}
