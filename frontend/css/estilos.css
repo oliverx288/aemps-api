@@ -110,42 +110,81 @@ main { padding-block: var(--espacio-5) var(--espacio-7); }
 /* Banner del modo simulado (solo se ve con ?simulado=1) */
 #banner-simulado { margin-top: var(--espacio-4); }
 
-/* ---------- Botones ---------- */
+/* ---------- Botones: píldora, alto mínimo 44 px (DISENO.md 7.1) ----------
+   Tres variantes: primario (relleno), secundario (borde) y texto (sin borde, subrayado).
+   Estados: normal, hover, pulsado (:active), foco (:focus-visible, arriba) y
+   deshabilitado ([aria-disabled="true"]). Sin sombra: son controles planos. */
 .boton {
-  font: inherit;
-  font-weight: var(--peso-semi);
-  min-height: var(--objetivo-minimo);
-  padding: var(--espacio-2) var(--espacio-5);
-  border: var(--borde-grosor) solid var(--color-primario);
-  border-radius: var(--radio-pildora);
-  cursor: pointer;
-  transition: background-color var(--transicion), color var(--transicion);
-}
-.boton:active { transform: translateY(1px); }
-
-.boton--primario { background: var(--color-primario); color: var(--color-sobre-primario); }
-.boton--primario:hover { background: var(--color-primario-hover); border-color: var(--color-primario-hover); }
-
-.boton--secundario { background: transparent; color: var(--color-primario); }
-.boton--secundario:hover { color: var(--color-primario-hover); border-color: var(--color-primario-hover); }
-
-/* Deshabilitado: borde y texto grises. Se usa aria-disabled (el botón sigue
-   enfocable, así el foco no se pierde al llegar a la última página). */
-.boton[aria-disabled="true"] {
-  color: var(--color-texto-suave);
-  border-color: var(--color-borde);
-  cursor: not-allowed;
-}
-.boton[aria-disabled="true"]:hover { color: var(--color-texto-suave); border-color: var(--color-borde); }
-.boton[aria-disabled="true"]:active { transform: none; }
-
-.volver {
   display: inline-flex;
   align-items: center;
-  gap: var(--espacio-2);
-  min-height: var(--objetivo-minimo);
-  font-weight: var(--peso-semi);
+  justify-content: center;
+  gap: var(--espacio-2);                 /* icono y texto separados 8 px */
+  font: inherit;
+  font-size: var(--texto-base);          /* 18 px */
+  font-weight: var(--peso-etiqueta);     /* 600 */
+  letter-spacing: var(--espaciado-normal);
+  min-height: var(--boton-alto);         /* 44 px: nunca menos, aunque sea píldora */
+  padding: var(--espacio-2) var(--boton-padding-x);
+  border: var(--borde-grosor) solid var(--color-primario);
+  border-radius: var(--boton-radio);
+  box-shadow: var(--elev-0);
+  text-decoration: none;                 /* un <a class="boton"> parece botón, no enlace de texto */
+  cursor: pointer;
+  transition: background-color var(--transicion), color var(--transicion), border-color var(--transicion);
 }
+.boton:active { transform: translateY(1px); } /* "le he oído": baja 1 px (se quita con reduced-motion) */
+
+/* Primario: normal -> hover (más oscuro) -> pulsado (aún más oscuro) */
+.boton--primario { background: var(--color-primario); color: var(--color-sobre-primario); }
+.boton--primario:hover { background: var(--color-primario-hover); border-color: var(--color-primario-hover); color: var(--color-sobre-primario); }
+.boton--primario:active { background: var(--color-primario-pulsado); border-color: var(--color-primario-pulsado); color: var(--color-sobre-primario); }
+
+/* Secundario: transparente con borde de 2 px */
+.boton--secundario { background: transparent; color: var(--color-primario); }
+.boton--secundario:hover { background: var(--boton-texto-fondo-hover); color: var(--color-primario-suave-texto); border-color: var(--color-primario); }
+.boton--secundario:active { background: var(--color-primario-suave); color: var(--color-primario-suave-texto); border-color: var(--color-primario-hover); }
+
+/* Texto: sin borde (transparente, para que el hueco no cambie) ni relleno, texto subrayado.
+   El relleno lateral de 16 px hace que la zona pulsable mida 44 px de alto sin parecer un botón. */
+.boton--texto {
+  background: transparent;
+  color: var(--color-primario);
+  border-color: transparent;
+  padding-inline: var(--espacio-4);
+  text-decoration: underline;
+}
+.boton--texto:hover { background: var(--boton-texto-fondo-hover); color: var(--color-primario-suave-texto); border-color: transparent; }
+.boton--texto:active { background: var(--color-primario-suave); color: var(--color-primario-hover); border-color: transparent; }
+
+/* Deshabilitado o "enviando": se usa aria-disabled (el botón sigue enfocable, así el foco
+   no se pierde). Sigue legible (texto suave, 7,0:1): "Buscando..." debe poder leerse. */
+.boton[aria-disabled="true"],
+.boton[aria-disabled="true"]:hover,
+.boton[aria-disabled="true"]:active {
+  background: var(--color-realce);
+  color: var(--color-texto-suave);
+  border-color: var(--color-borde-suave);
+  cursor: not-allowed;
+  transform: none;
+}
+.boton--texto[aria-disabled="true"],
+.boton--texto[aria-disabled="true"]:hover,
+.boton--texto[aria-disabled="true"]:active {
+  background: transparent;
+  border-color: transparent;
+  text-decoration: none; /* sin subrayado de enlace: ya no es pulsable */
+}
+
+/* Botón grande: solo "Buscar" y "Enviar" (56 px, texto de 20 px peso 700) */
+.boton--grande {
+  min-height: var(--boton-alto-grande);
+  font-size: var(--texto-md);
+  font-weight: var(--peso-titulo);
+  padding-inline: var(--boton-padding-x-grande);
+}
+
+/* "Volver al listado" / "Volver al asistente": es un <a class="boton boton--secundario volver">
+   (un enlace con forma de botón secundario); .volver solo sirve para localizarlo. */
 
 /* ---------- Portada: titular, panel del buscador y ejemplos (DISENO.md 7.2) ---------- */
 .portada { text-align: center; padding-block: var(--espacio-5) var(--espacio-6); }

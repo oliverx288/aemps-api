@@ -89,7 +89,7 @@
                  cerrado, todo lo que hay dentro (menos el summary) está oculto. -->
             <div class="mas-opciones">
               <details id="mas-opciones" class="mas-opciones__detalle">
-                <summary>
+                <summary class="boton boton--texto">
                   <span class="mas-opciones__texto">Más opciones</span>
                   <span id="recuento-filtros" class="recuento" hidden></span>
                 </summary>
@@ -132,7 +132,7 @@
         </div>
 
         <!-- Salida discreta para quien no sabe qué buscar (busca sin texto, con los filtros de partida) -->
-        <p class="ver-todos"><a id="ver-todos" href="#/?todos=1">Ver todos los problemas activos</a></p>
+        <p class="ver-todos"><a id="ver-todos" class="boton boton--texto" href="#/?todos=1">Ver todos los problemas activos</a></p>
       </div>
 
       <!-- Zona de resultados: oculta hasta la primera búsqueda -->
@@ -157,7 +157,7 @@
 
     <!-- ================= VISTA 2: detalle de un problema ================= -->
     <section id="vista-detalle" aria-labelledby="titulo-detalle" hidden>
-      <p><a id="enlace-volver" class="volver" href="#/"><span aria-hidden="true">&larr;</span> <span id="enlace-volver-texto">Volver al listado</span></a></p>
+      <p><a id="enlace-volver" class="boton boton--secundario volver" href="#/"><span aria-hidden="true">&larr;</span> <span id="enlace-volver-texto">Volver al listado</span></a></p>
       <h1 id="titulo-detalle" tabindex="-1">Problema de suministro</h1>
       <div id="contenido-detalle"></div>
     </section>
