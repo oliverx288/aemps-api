@@ -42,6 +42,22 @@
   --estado-error-fondo:     #FDECEC; /* errores: mismo par que "activo" pero siempre con icono y texto distinto */
   --estado-error-texto:     #9B1C1C;
 
+  /* Vencido: la fecha de fin prevista ya pasó (campo `vencido` de la API, independiente de `estado`).
+     Violeta a propósito: no es rojo (activo/error), ni verde (resuelto), ni ámbar (aviso de datos).
+     Se usa SIEMPRE con palabra "Vencido" + icono de reloj + borde discontinuo (nunca solo el color). */
+  --estado-vencido-fondo:   #F1EAF8;
+  --estado-vencido-texto:   #4C2A78; /* 9,4:1 sobre su fondo, 11,0:1 sobre blanco */
+  --estado-vencido-borde:   #7A5BA6; /* 4,6:1 sobre su fondo, 5,4:1 sobre blanco (mín. 3:1) */
+  --estado-vencido-borde-estilo: dashed; /* la forma del borde refuerza el color (ningún otro estado lo usa) */
+
+  /* ---------- Chip "Tipo N" (neutro: el número no tiene significado publicado, no se colorea) ---------- */
+  --tipo-fondo:             var(--color-superficie);
+  --tipo-texto:             var(--color-texto); /* 14,6:1 sobre superficie */
+  --tipo-borde:             var(--color-borde); /* 4,1:1 sobre superficie (mín. 3:1) */
+
+  /* ---------- Casilla de verificación (filtro "Ocultar los vencidos") ---------- */
+  --casilla-tamano:         1.5rem;  /* 24 px visibles; el label completo mide >= 44 px de alto */
+
   /* ---------- Tipografía ---------- */
   /* Fuentes del sistema: carga instantánea, sin servidores externos, muy legibles */
   --fuente-base:   system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
@@ -128,6 +144,10 @@
     --estado-info-texto:      #A8D0FA; /* 9,1:1 */
     --estado-error-fondo:     #3A1515;
     --estado-error-texto:     #FFB4B4;
+
+    --estado-vencido-fondo:   #2A1A40;
+    --estado-vencido-texto:   #DCC8F5; /* 10,3:1 sobre su fondo */
+    --estado-vencido-borde:   #A98BD6; /* 5,6:1 sobre su fondo, 6,3:1 sobre página (mín. 3:1) */
 
     --sombra-sm: 0 1px 2px rgba(0, 0, 0, 0.5);
     --sombra-md: 0 2px 8px rgba(0, 0, 0, 0.6);
