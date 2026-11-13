@@ -4,7 +4,8 @@ Este documento define **cómo se ve y cómo se comporta** la web antes de progra
 
 Los valores concretos (colores, tamaños, espacios) están en `frontend/tokens.css`. Este documento explica el porqué; el CSS tiene el valor.
 
-- Versión del diseño: **2.0 (propuesta pendiente del OK de la usuaria)**, alineada con el contrato de la API `docs/API.md` v1.1 (la API es la fuente de verdad de los datos; este documento solo decide cómo se muestran). Hasta que la usuaria dé el OK, el frontend no se toca.
+- Versión del diseño: **2.1 (propuesta pendiente del OK de la usuaria; la 2.0 ya estaba en marcha)**, alineada con el contrato de la API `docs/API.md` v1.1 (la API es la fuente de verdad de los datos; este documento solo decide cómo se muestran). Hasta que la usuaria dé el OK, el frontend no se toca.
+- Cambios de la 2.1 respecto a la 2.0: **diseño completo del Asistente (chatbot)** como vista propia `#/asistente` (apartado 8.3, antes solo reservado): wireframes, burbujas, aviso permanente, estados (vacío, enviando, con datos, "No tengo información sobre esto", red, 429, 503, 422), privacidad y accesibilidad; tokens `--chat-*` (apartado 14); checklist ampliada (10.8) y textos en el catálogo (12). No cambia nada de lo anterior.
 - Cambios de la 2.0 respecto a la 1.1: nueva sección de referencias visuales; **buscador grande y centrado como protagonista de la portada** (7.2 y 8.1); **filtros escondidos en un bloque plegable "Más opciones"** con recuento de filtros activos (7.2); paleta propia de azul eléctrico, mucho blanco, tarjetas más redondeadas y titulares grandes (apartados 4, 5, 6); **texto oficial del tipo de problema** en lugar de "Tipo N" para los códigos 1 a 9, con la fuente citada (7.11); nuevos estados del buscador (9).
 - Cambios de la 1.1 respecto a la 1.0 (siguen vigentes): campo `vencido` (4.2, 7.3, 7.9), filtro "Ocultar los vencidos" (7.2), fecha de fin ausente (7.10), convivencia de estado y vencido (7.12), y ajustes de coherencia con la API (mínimo de búsqueda, orden y estado por defecto).
 
@@ -73,12 +74,12 @@ Es la misma pantalla de CIMA, desplazada unos píxeles (mismo listado, mismos el
  [Inicio / Buscador] --buscar--> [Listado de resultados] --elegir--> [Detalle]
         |                              ^                                |
         |                              |------ "Volver al listado" -----|
-        +--(fase posterior)--> [Asistente (chatbot)]
+        +--> [Asistente (chatbot)] --"Ver detalle" en una fuente--> [Detalle]
 ```
 
 - **Inicio y listado comparten página**: el buscador grande está arriba y los resultados debajo. Por qué: menos saltos entre pantallas y la persona ve de inmediato que su búsqueda ha funcionado. Antes de la primera búsqueda solo se ve el buscador (portada limpia); los resultados aparecen debajo.
 - **Detalle** es una vista propia con su propia dirección (por ejemplo `#/problema/677012`, usando el `cn`). Por qué: así se puede compartir el enlace y el botón "Atrás" del navegador funciona como espera la gente.
-- **Asistente** se pospone, pero se reserva su hueco en la navegación (apartado 8.3).
+- **Asistente** es una vista propia (`#/asistente`) con enlace en la cabecera (apartado 8.3). Desde sus respuestas se llega al mismo **Detalle** que desde el listado. Por qué: una sola pantalla de detalle para todos los caminos; lo que se ve ahí es lo oficial.
 
 Flujo principal ("quiero saber si falta mi medicamento"):
 
@@ -606,23 +607,225 @@ Fuente: AEMPS  [ Ver en la web de la AEMPS ]  (se abre en pestaña nueva, indica
 - Se quita "Presentación" como campo aparte: la API entrega el nombre completo en un único texto (`nombre`) y no se separa. Por qué: no se inventan datos que la API no da.
 - Enlace externo con texto "(se abre en una pestaña nueva)" visible o `aria-label` equivalente. Por qué: no sorprender.
 
-### 8.3 Asistente (chatbot) - fase posterior, solo reservado
+### 8.3 Asistente (chatbot)
+
+**Qué es:** una pantalla donde la persona escribe una pregunta ("¿Hay problemas con el ibuprofeno?") y recibe una respuesta construida **solo con datos de nuestra base de datos** (los problemas de suministro de la AEMPS ya importados). Si no hay datos, dice exactamente **"No tengo información sobre esto"**. Funciona con reglas y plantillas, sin inteligencia artificial: no inventa. Petición: `POST /api/chat` con `{mensaje}`; respuesta: `{respuesta, fuentes:[{cn, nombre}], encontrado}` (contrato definitivo en `docs/API.md`; si difiere, se ajusta en el frontend, no en este diseño).
+
+#### 8.3.1 Dónde vive: vista propia, no panel flotante
+
+| Opción | Decisión | Por qué |
+|---|---|---|
+| **Vista propia en `#/asistente`, con enlace "Asistente" en la cabecera** | **Elegida** | Consistente con las rutas por hash del resto de la web (inicio, detalle): el botón "Atrás" y los enlaces compartibles funcionan igual. Es una página normal con su `<h1>`, sin ventanas que se superpongan. |
+| Panel o burbuja flotante en una esquina | Descartada | Flota sobre el contenido y tapa botones (más aún con zoom al 200 % o en móvil); abrirlo y cerrarlo exige gestionar el foco y la tecla Escape (riesgo de trampa de teclado); el icono flotante, sin texto, no lo reconoce quien tiene poca experiencia digital; y una animación de entrada molesta con `prefers-reduced-motion`. |
+
+- El enlace de la cabecera dice **"Asistente"** (texto, sin icono solo) y en esa vista lleva `aria-current="page"` y un subrayado grueso (no solo color). Por qué: la persona sabe dónde está sin depender del color.
+- `<title>`: "Asistente - Problemas de suministro de medicamentos". Al entrar en la vista el foco va al `<h1>` (regla 10.3).
+- **La conversación vive en la memoria del JavaScript mientras la pestaña está abierta**: si la persona pulsa "Ver detalle" y luego "Atrás", la conversación sigue ahí. No se guarda en ningún otro sitio (ver 8.3.9). Por qué: sin esto, abrir una fuente borraría lo que se acaba de preguntar.
+- Propuesta (por confirmar): si se llega al detalle desde el asistente (`#/problema/677012?desde=asistente`), el enlace del detalle dice **"Volver al asistente"** en lugar de "Volver al listado". Por qué: "Volver al listado" llevaría a un listado que la persona no ha visto.
+
+#### 8.3.2 Wireframe de escritorio (>= 1024 px), con una conversación en curso
 
 ```
-h1  Asistente
-p   Respondo solo con datos de esta base de datos de
-    problemas de suministro. No doy consejo médico.
-
-[ historial de mensajes  (role="log", aria-live="polite") ]
-   Usted:      ¿Hay problemas con el ibuprofeno?
-   Asistente:  Sí, he encontrado 2 problemas...
-
-Escriba su pregunta
-[______________________________] [ Enviar ]
-Ejemplos: "¿Está activo el problema de X?"
++--------------------------------------------------------------------+
+| Problemas de suministro de medicamentos    [Buscador] [Asistente]  |  <- Asistente subrayado (página actual)
++--------------------------------------------------------------------+
+|                                                                    |
+|        Pregunte al asistente                    <- h1, 40 px, peso 800
+|        Consulta los problemas de suministro ya cargados.           |
+|                                                                    |
+|   +--------------------------------------------------------+       |
+|   | (i) Qué es y qué no es este asistente      <- AVISO FIJO,  |   |
+|   | Consulta los datos oficiales de la AEMPS ya cargados en    |   |    fondo realce,
+|   | esta web (actualizados el 12/11/2026). No es un médico, no |   |    siempre visible,
+|   | da consejos ni dosis. Ante cualquier duda, consulte a su   |   |    nunca se cierra
+|   | médico o farmacéutico. Sus preguntas no se guardan en su   |   |
+|   | navegador.                                                 |   |
+|   +--------------------------------------------------------+       |
+|                                                                    |
+|   <h2 oculto visualmente> Conversación                             |
+|   [ Ir al campo de mensaje ]   <- enlace, visible solo con foco    |
+|                                                                    |
+|   +-------------------------------+                                |
+|   | [asistente] Asistente         |   <- burbuja del asistente,    |
+|   | Sí. He encontrado 2 problemas |      a la izquierda, borde gris|
+|   | de suministro relacionados... |                                |
+|   | Fuentes                       |                                |
+|   | +---------------------------+ |                                |
+|   | | IBUPROFENO NORMON 600 MG  | |   <- tarjeta de fuente         |
+|   | | Código nacional: 123456   | |                                |
+|   | | Ver detalle >             | |                                |
+|   | +---------------------------+ |                                |
+|   +-------------------------------+                                |
+|                          +-----------------------------------+     |
+|                          | [persona] Usted                   |     |  <- burbuja de la usuaria,
+|                          | ¿Cuántos problemas activos hay?   |     |     a la derecha, borde azul
+|                          +-----------------------------------+     |
+|   +-------------------------------+                                |
+|   | (aquí, mientras se espera:)   |                                |
+|   | Buscando en la base de datos..|   <- role="status"             |
+|   +-------------------------------+                                |
+|                                                                    |
+|   Pruebe con:                                                      |
+|   ( ¿Hay problemas con el ibuprofeno? ) ( ¿Cuántos problemas       |
+|     activos hay? )                                                 |
+|                                                                    |
+|   Escriba su pregunta                          <- label visible    |
+|   Por ejemplo: ¿Hay problemas con el ibuprofeno?      <- ayuda     |
+|   [ ________________________________________ ] [   Enviar   ]     |
+|   0 de 300 caracteres                                              |
+|                                                                    |
+|   [ Borrar la conversación ]     <- botón secundario, solo con     |
+|                                     historial                      |
++--------------------------------------------------------------------+
+| PIE: Fuente: AEMPS. Datos actualizados el 12/11/2026. ...          |
++--------------------------------------------------------------------+
 ```
 
-Reglas ya decididas: mensajes del usuario y del asistente distinguidos por **nombre en texto** (no solo por color o lado); aviso fijo de límites; sugerencias de ejemplo para quien no sabe qué preguntar; estado "Escribiendo..." textual; el asistente responde "No tengo datos sobre eso" cuando no hay información. La API todavía responde 501 en este endpoint: mientras tanto, la entrada del menú no se muestra o lleva a una página con "El asistente todavía no está disponible."
+Columna central de `--chat-ancho` (768 px) dentro del contenido de 960 px. Por qué: líneas de 65 caracteres como máximo (apartado 5), y la conversación se lee como una columna, no como una página ancha.
+
+#### 8.3.3 Wireframe de móvil (< 640 px)
+
+```
++------------------------------+
+| Problemas de suministro...   |
+| [Buscador]   [Asistente]     |
++------------------------------+
+| Pregunte al asistente  (36px)|
+|                              |
+| +--------------------------+ |
+| | (i) Qué es este asistente| |  aviso fijo, a todo el ancho
+| | Consulta datos oficiales | |
+| | de la AEMPS (12/11/2026).| |
+| | No es un médico: no da   | |
+| | consejos ni dosis...     | |
+| +--------------------------+ |
+|                              |
+| +----------------------+     |
+| | Asistente            |     |  burbuja: hasta 100 % del ancho
+| | Sí. He encontrado 2..|     |  menos 16 px de sangría
+| | [IBUPROFENO NORMON..]|     |
+| | [ Ver detalle > ]    |     |
+| +----------------------+     |
+|     +--------------------+   |
+|     | Usted              |   |
+|     | ¿Cuántos problemas |   |
+|     | activos hay?       |   |
+|     +--------------------+   |
+|                              |
+| Pruebe con:                  |
+| ( ¿Hay problemas con el    ) |  una por línea, a todo el ancho,
+| ( ibuprofeno?              ) |  mínimo 44 px de alto
+| ( ¿Cuántos problemas       ) |
+| ( activos hay?             ) |
+|                              |
+| Escriba su pregunta          |
+| [ ______________________ ]   |
+| 0 de 300 caracteres          |
+| [        Enviar         ]    |  debajo, a todo el ancho, 56 px
+| [ Borrar la conversación ]   |
++------------------------------+
+```
+
+- Campo y botón en vertical, igual que el buscador (apartado 11). Por qué: el pulgar alcanza un botón ancho; un botón pequeño al lado del campo se falla.
+- **El campo de mensaje NO es fijo al borde inferior de la pantalla** (sin `position: sticky/fixed`). Por qué: el teclado del móvil, el zoom al 200 % y los lectores de pantalla hacen que una barra fija tape el contenido; en el flujo normal de la página nada se superpone.
+- Con 640 px o más, campo y botón van en la misma fila (como el buscador); las burbujas tienen ancho máximo de `--chat-burbuja-ancho` (640 px).
+
+#### 8.3.4 Piezas
+
+| Pieza | Decisión | Por qué |
+|---|---|---|
+| Titular | `<h1>` "Pregunte al asistente", `--texto-2xl` (40 px) peso 800, con una frase debajo en 18 px: "Consulta los problemas de suministro de medicamentos ya cargados." | Estilo 2.0 (titular grande y firme) y dice para qué sirve. No usa el titular de portada (`--texto-hero`) para que la portada siga siendo la única pantalla con el titular mayor. |
+| Aviso permanente | Caja con fondo `--chat-aviso-fondo` (realce), texto `--chat-aviso-texto` (15,0:1), borde izquierdo de 6 px `--color-primario`, icono "i" decorativo y encabezado visible en negrita "Qué es y qué no es este asistente" (texto, `<p>`, no `<h2>`). Siempre visible, **sin botón de cerrar ni "no volver a mostrar"**, entre el titular y la conversación. Texto exacto en 8.3.5 | Es información sanitaria: el aviso no puede esconderse ni caducar. Va antes de la conversación para que se lea primero (orden de lectura). |
+| Conversación | `<section aria-labelledby>` con un `<h2>` solo para lectores de pantalla ("Conversación") y dentro `<ol role="log" aria-live="polite" aria-label="Mensajes de la conversación">`. Cada mensaje es un `<li>` | La lista numerada le dice al lector de pantalla "lista de 4 elementos" y permite saltar de mensaje en mensaje. `role="log"` es el patrón estándar de chat: anuncia solo lo que se añade, sin releer todo. Debe existir en la página **vacío** desde el principio: una región viva que se crea con contenido no se anuncia. |
+| Sin scroll interno | La conversación crece y es **toda la página la que se desplaza**; el `<ol>` no tiene `overflow: auto` ni altura fija | Un cuadro con scroll propio dentro de la página es una trampa para quien usa teclado o lupa y obliga a hacer dos tipos de scroll. |
+| Burbuja de la usuaria | Rótulo visible "Usted" (16 px, peso 700) con icono de persona decorativo; fondo `--chat-usuario-fondo`; texto `--chat-usuario-texto` (14,3:1); borde 2 px `--chat-usuario-borde`; alineada a la **derecha**; esquina inferior derecha casi recta (`--chat-radio-esquina`), las demás con `--chat-radio-burbuja` | Se distingue **por cinco señales a la vez, y solo una es el color**: el nombre en texto, el icono, la posición, la forma de la esquina y el borde. Así se ve igual en escala de grises, con daltonismo y con el modo de alto contraste. |
+| Burbuja del asistente | Rótulo visible "Asistente" con icono de bocadillo decorativo; fondo `--chat-asistente-fondo` (superficie); texto `--chat-asistente-texto` (16,0:1); borde 2 px `--chat-asistente-borde` (5,3:1); alineada a la **izquierda**; esquina inferior izquierda casi recta | Mismo criterio. Fondo y borde distintos de los de la usuaria, además del nombre. |
+| Ancho y tipografía | Texto de 18 px (`--texto-base`), interlineado 1,6, ancho máximo `--chat-burbuja-ancho`, alineado a la izquierda dentro de la burbuja, `overflow-wrap: anywhere` | Lectura cómoda y sin desbordes con nombres de medicamento largos o texto muy ancho. |
+| Texto de los mensajes | **Siempre texto plano** (ver 8.3.8). Los saltos de línea se respetan con `white-space: pre-line` | Seguridad (nada de HTML inyectado) y fidelidad. |
+| Tarjeta de fuente | Dentro de la burbuja del asistente, bajo el rótulo "Fuentes" (peso 700, 16 px): una por elemento de `fuentes`, en un `<ul>`. Cada tarjeta: fondo `--color-fondo`, borde 2 px `--color-borde-suave` (decorativo; la tarjeta no es un control), radio `--radio-md`; **nombre** del medicamento (peso 700), "Código nacional: 123456" en monoespaciada y texto suave, y enlace **"Ver detalle"** con flecha, subrayado, color `--color-primario` (7,4:1 sobre la tarjeta), alto mínimo 44 px, con texto oculto " de NOMBRE" para el lector de pantalla | Enlace real a la ruta de detalle ya existente `#/problema/{cn}` (misma pestaña, igual que el listado). Se muestra solo lo que da el contrato (`cn`, `nombre`): no se piden más datos ni se inventa un estado; el estado y las fechas están en el detalle. |
+| Muchas fuentes | Se muestran las **5 primeras** y, si hay más, un botón secundario "Ver las N restantes" que las despliega en el mismo sitio y deja el foco en el primer enlace nuevo | Una burbuja con 30 tarjetas ahoga la conversación; cinco es una cifra que se abarca de un vistazo. |
+| Ejemplos de preguntas | Texto "Pruebe con:" y lista `<ul>` de **botones** (`<button type="button">`), con el estilo de los ejemplos del buscador (`--ejemplo-fondo`, `--ejemplo-texto`, `--ejemplo-borde`, píldora, mínimo 44 px de alto, el texto puede ocupar varias líneas): "¿Hay problemas con el ibuprofeno?" y "¿Cuántos problemas activos hay?". Pulsar uno **envía esa pregunta directamente** | Quien no sabe qué preguntar lo prueba con un toque; mismo patrón que en el buscador (7.2.3), así la persona ya lo conoce. Son botones y no enlaces porque ejecutan una acción en la misma página. Están siempre visibles (también con conversación en curso), porque la ayuda no debe desaparecer. |
+| Etiqueta del campo | `<label for="mensaje">` **visible** encima del campo: "Escriba su pregunta" (20 px, peso 700) | Mismo criterio que el buscador: sin `placeholder` como etiqueta. |
+| Ayuda | Párrafo enlazado con `aria-describedby`: "Por ejemplo: ¿Hay problemas con el ibuprofeno?" | Un ejemplo concreto vale más que una instrucción abstracta. |
+| Campo | `<input type="text" id="mensaje" name="mensaje" autocomplete="off" enterkeyhint="send">` en una sola línea, alto mínimo `--chat-campo-alto-min` (56 px), borde 2 px `--color-borde`, radio `--radio-md`, texto de 18 px, sin `placeholder`, **sin atributo `maxlength`** | Una línea basta para una pregunta corta, y en un `<input>` dentro de un `<form>` **Intro envía de forma nativa** (sin JavaScript sobre teclas). Se evita el `<textarea>`: en él Intro significa "nueva línea" y cambiarlo rompe lo que el teclado hace en todas partes. Sin `maxlength`, el texto no se corta en silencio: se avisa (ver 8.3.7). |
+| Contador | Texto bajo el campo: "0 de 300 caracteres" (`--texto-xs`, `--color-texto-suave`, 8,0:1), enlazado también por `aria-describedby`. Se actualiza al escribir pero **no** es región viva (no se lee carácter a carácter). Cuando faltan 30 o menos, pasa a "Le quedan 30 caracteres" (aviso en texto, con `role="status"` solo al cruzar ese umbral) y, al pasarse, a error (ver 8.3.7) | El contador siempre visible dice el límite antes de toparse con él. Que no hable en cada tecla evita saturar al lector de pantalla. |
+| Botón Enviar | `<button type="submit">` con texto **"Enviar"**, primario grande (56 px de alto, 20 px, peso 700, `--color-primario` / `--color-sobre-primario`), píldora. Mientras se envía: texto "Enviando...", `aria-disabled="true"` (no `disabled`, así no pierde el foco) y los clics se ignoran | Una sola acción primaria con verbo claro. `aria-disabled` evita que el foco salte a otro sitio al deshabilitarse. |
+| Borrar la conversación | Botón **secundario** "Borrar la conversación", visible solo si hay mensajes; al pulsarlo se vacía el historial, vuelve la bienvenida, se anuncia "Conversación borrada" (`role="status"`) y el foco va al campo | Privacidad en equipos compartidos (8.3.9) sin pedir confirmación: no es una acción peligrosa, solo se pierde una conversación que no estaba guardada. |
+| Enlace "Ir al campo de mensaje" | Primer elemento dentro de la conversación; visualmente oculto hasta recibir el foco (como "Saltar al contenido") | Con un historial largo, quien navega con teclado llega al campo sin recorrer todas las tarjetas. |
+
+#### 8.3.5 Texto del aviso permanente (literal)
+
+> **Qué es y qué no es este asistente**
+> Este asistente consulta los datos oficiales de la AEMPS sobre problemas de suministro de medicamentos que ya están cargados en esta web (última actualización: 12/11/2026). Solo responde con esos datos, con reglas fijas y sin inteligencia artificial. No es un médico: no da consejos médicos ni dosis. Ante cualquier duda sobre su medicamento, consulte a su médico o farmacéutico. Sus preguntas no se guardan en su navegador.
+
+- La fecha **no se escribe a mano**: sale de `ultima_importacion` (`/api/salud`), la misma que muestra el pie, con formato dd/mm/aaaa. Si no se pudiera obtener, se omite el paréntesis ("...ya están cargados en esta web."); **no** se inventa una fecha. Por qué: en información sanitaria, la antigüedad del dato es parte del dato; y una sola fuente evita que aviso y pie digan fechas distintas.
+- "Sin inteligencia artificial" va dicho a propósito. Por qué: es verdad (es un motor de reglas), explica por qué solo contesta a lo previsto y genera confianza; si algún día cambiara el motor, este texto debe cambiar el mismo día.
+- La frase "Sus preguntas no se guardan en su navegador" solo afirma lo que la interfaz controla. Si el servidor guardara algo, debe decirlo backend y este texto ajustarse (ver "Puntos por confirmar").
+
+#### 8.3.6 Estados del asistente
+
+| Estado | Qué se ve | Texto exacto | Accesibilidad | Por qué |
+|---|---|---|---|---|
+| **Vacío / bienvenida** (sin mensajes) | En lugar del historial, una tarjeta de bienvenida (fondo superficie, radio `--radio-lg`, **no** es burbuja ni va dentro de la lista viva): saludo, una frase de lo que puede preguntar y los dos ejemplos clicables. Los ejemplos de "Pruebe con:" son los mismos (no se duplican en pantalla: en el estado vacío los muestra la tarjeta y la fila "Pruebe con:" aparece al enviar el primer mensaje) | "Hola. Puedo decirle qué problemas de suministro hay en la base de datos de la AEMPS: por ejemplo, si hay problemas con un medicamento o cuántos hay activos. Pregúnteme lo que quiera saber o elija una de estas preguntas:" | La tarjeta no es `role="log"`: así el saludo no se anuncia como si fuera una respuesta nueva. Al cargar, el foco va al `<h1>`. | Un chat vacío con solo un campo no dice qué hacer; los ejemplos enseñan el tipo de pregunta que sí funciona. |
+| **Enviando** | La burbuja de la usuaria aparece **de inmediato** en el historial. Debajo, una burbuja provisional del asistente con círculo girando (estático con `prefers-reduced-motion`) y el texto. El botón pasa a "Enviando..." (`aria-disabled`). Si pasan **8 segundos**, el texto cambia a "Esto está tardando más de lo habitual..."; a los **20 segundos** se corta y se trata como error de red | "Buscando en la base de datos..." | La burbuja provisional va **fuera** del `<ol role="log">`, con `role="status"`: se anuncia una vez y se retira cuando llega la respuesta (que sí entra en el log). `aria-busy="true"` en la sección mientras dura. | Confirma que la pregunta se recibió y qué está pasando; sin animación sola, y la espera nunca queda sin explicar. La provisional fuera del log evita que el lector lea "Buscando" y luego otra vez la respuesta como dos mensajes del historial. |
+| **Respuesta con datos** (`encontrado: true`) | Burbuja del asistente con el texto de `respuesta` y, si `fuentes` no está vacío, la sección "Fuentes" con tarjetas y enlaces "Ver detalle" (8.3.4) | El texto de `respuesta` tal cual, sin retocarlo | Se añade al log: el lector lo anuncia como "Asistente: ..." y luego recorre las fuentes como lista. La vista se desplaza para que se vea el **principio** de la respuesta nueva (instantáneo con `prefers-reduced-motion`, suave si no) | La web no reescribe lo que dice el motor; un texto que cambia entre servidor y pantalla es un riesgo en información de salud. Si la respuesta es larga, se ve su principio y no su final. Una respuesta sin fuentes (por ejemplo, un recuento) no muestra el rótulo "Fuentes" vacío. |
+| **Respuesta "No tengo información sobre esto"** (`encontrado: false`) | Burbuja del asistente **normal** (mismo fondo y borde que cualquier respuesta), con un icono "i" (no "!" ni aspa) y el texto en peso 700; debajo, en texto normal, qué sí puede preguntar y los dos ejemplos clicables dentro de la propia burbuja. **Sin** colores de error, **sin** la palabra "Error", **sin** `role="alert"` | **"No tengo información sobre esto"** (primera línea, literal) y debajo: "Solo puedo responder con los datos de problemas de suministro que tengo cargados. Puede preguntarme, por ejemplo:" + ejemplos | Se anuncia como un mensaje más del asistente, con calma. | No saber algo es un resultado válido, no un fallo de la persona ni de la web: tratarlo como error la haría sentirse culpable. La frase exacta, sin variantes ("lo siento", "quizá"), es la decisión de la usuaria y la garantía de que no se inventa nada. Las sugerencias evitan el callejón sin salida. El texto de orientación es **texto fijo de la interfaz**, no de la API. Que no haya información tampoco garantiza que no haya problemas: por eso la orientación no afirma que "no hay problemas". |
+| **Error de red** (sin conexión, sin respuesta, tiempo agotado, error 500 u otro 5xx distinto de 503) | Caja de error (apartado 7.6: borde izquierdo grueso, icono, "Error:") **en el flujo de la conversación, justo bajo la pregunta**, con botón "Intentar de nuevo" que reenvía la misma pregunta | "Error: no hemos podido enviar su pregunta. Compruebe su conexión a internet e inténtelo de nuevo." | `role="alert"` (se anuncia ya). El foco **no** se mueve (se queda en el campo o el ejemplo usado); si la persona pulsa "Intentar de nuevo", el foco se queda en ese botón mientras dura y la respuesta o el nuevo error sustituye a la caja | Qué pasó, qué hacer y la acción, en el mismo sitio (como en el apartado 9). La caja **no** es una burbuja del asistente: el asistente solo habla con datos; un fallo técnico no es "algo que diga el asistente". Sin códigos técnicos. |
+| **503** (servicio sin datos) | Caja de error igual, **sin** botón de reintentar inmediato | "Error: el asistente no tiene datos disponibles ahora mismo. Vuelva a intentarlo más tarde." | `role="alert"` | Igual que el 503 del buscador (apartado 9): reintentar al instante no sirve de nada. |
+| **429** (demasiadas preguntas) | Caja de **aviso** (colores de aviso, palabra "Aviso:", no "Error:") bajo la pregunta, con botón "Intentar de nuevo" | "Aviso: ha hecho muchas preguntas seguidas. Espere unos segundos y vuelva a intentarlo." | `role="alert"`. El botón "Enviar" sigue activo (no se bloquea por un temporizador invisible); si la API manda `Retry-After`, se puede añadir "(unos N segundos)" | Es un límite del servicio, no una falta de la persona: se dice con calma y con un plazo humano ("unos segundos"). Es un aviso, no un error, para no alarmar. |
+| **422 o validación en el campo** | Mensaje bajo el campo (ver 8.3.7); **no** se añade burbuja ni se envía nada | Ver 8.3.7 | `aria-invalid`, `aria-describedby`, `role="alert"` y el foco vuelve al campo | Mismo patrón que el error de entrada del buscador (7.2.4). |
+| **422 inesperado** (la API lo devuelve aunque el campo parecía válido) | Caja de error bajo la pregunta, sin botón de reintentar; el texto enviado se devuelve al campo | "Error: no hemos podido entender su pregunta. Pruebe a escribirla de otra forma." | `role="alert"` | Mismo criterio que "Parámetro rechazado" del apartado 9: el `detail` técnico nunca se muestra. |
+| **Reintento correcto** | La caja de error desaparece y entra la respuesta normal | - | Se añade al log | No dejar un error que ya no aplica. |
+
+#### 8.3.7 Validación del campo y contador (máximo 300 caracteres)
+
+Se valida **antes de enviar**, con el mensaje recortado de espacios sobrantes (igual que el buscador, 7.2.3).
+
+| Caso | Texto exacto bajo el campo | Por qué |
+|---|---|---|
+| Vacío | "Error: escriba su pregunta." | Dice qué falta. |
+| Demasiado corto (menos de 2 caracteres) | "Error: escriba una pregunta con al menos 2 letras." | Mismo mínimo que el buscador y la API de búsqueda; el valor definitivo lo fija `docs/API.md`. |
+| Demasiado largo (más de 300) | "Error: la pregunta es demasiado larga (412 de 300 caracteres). Acórtela, por favor." | Dice cuánto se ha pasado y qué hacer; el número real evita adivinar. |
+| Cerca del límite (quedan 30 o menos) | "Le quedan 30 caracteres" (en el lugar del contador, color de aviso con la palabra, no solo color) | Avisar antes de que moleste. |
+
+- **Por qué 300 y no menos**: una pregunta normal ("¿Hay problemas con el ibuprofeno?") ronda los 35 caracteres; 300 admite una frase larga y limita textos pegados enormes (también reduce la superficie de abuso). El límite se aplica igual en servidor (422): la interfaz solo se adelanta. Valor por confirmar con backend.
+- Cada error incluye icono y la palabra "Error:" (nunca solo color); el borde del campo pasa a `--estado-error-texto`; `aria-invalid="true"`; al corregir, el error se retira.
+- El botón "Enviar" **no** se desactiva por un texto no válido: se deja pulsar y explica el motivo. Por qué: un botón apagado sin explicación es de lo más confuso para quien tiene poca experiencia digital.
+- Si el texto es válido, la pregunta se envía, **el campo se vacía** y el foco se queda en él.
+
+#### 8.3.8 Seguridad del texto mostrado
+
+- La `respuesta`, el `nombre` de las fuentes y cualquier texto que venga de la API se escriben en la página **solo como texto plano** (en JavaScript, `textContent` o `createTextNode`; **nunca** `innerHTML`, `outerHTML` ni `insertAdjacentHTML`). Una etiqueta como `<b>` o `<script>` se vería literalmente.
+- Los enlaces "Ver detalle" se construyen con el `cn` **codificado** (`encodeURIComponent`) en la ruta `#/problema/{cn}`; la URL no se toma de la respuesta.
+- La pregunta de la usuaria también se muestra como texto plano.
+- No se convierten en enlaces las direcciones que aparezcan dentro de la respuesta. Por qué: solo es enlace lo que el diseño decide; un texto de la base de datos no debe poder llevar a otra web sin que la persona lo espere.
+- Por qué todo esto: aunque hoy el texto lo genera nuestro motor a partir de plantillas, la base de datos contiene texto de terceros (observaciones de la AEMPS). Tratar todo como texto plano cierra de raíz la inyección de HTML, y es gratis.
+
+#### 8.3.9 Qué pasa al recargar: no se guarda nada (recomendado)
+
+- **Al recargar o cerrar la pestaña, la conversación desaparece** y vuelve la bienvenida. No se usa `localStorage`, `sessionStorage`, IndexedDB, cookies ni la dirección (`#/asistente` no lleva la pregunta).
+- Por qué: las preguntas pueden revelar la medicación de la persona, que es un dato de salud; muchos usos son en móviles o equipos compartidos (familia, biblioteca, centro de mayores); y no guardar es lo más simple y no requiere aviso legal de tratamiento de datos en el navegador. El coste es pequeño: preguntar de nuevo cuesta un toque gracias a los ejemplos.
+- Sí se conserva mientras la pestaña siga abierta y la persona navegue dentro de la web (ver "Ver detalle" y "Atrás", 8.3.1), y existe el botón "Borrar la conversación".
+- El aviso permanente lo dice (8.3.5).
+- Fuera del alcance del diseño, pero que conviene confirmar: que el **servidor tampoco registre el texto de las preguntas** en los registros (logs), o que, si lo hace, esté dicho en el aviso.
+
+#### 8.3.10 Accesibilidad específica del asistente
+
+| Tema | Decisión | Por qué |
+|---|---|---|
+| Región viva | Un único `<ol role="log" aria-live="polite">` (anuncio educado, sin interrumpir). `aria-atomic="false"` (solo lo añadido). El estado "Buscando..." va aparte, con `role="status"`; los errores, con `role="alert"` | Cada tipo de mensaje con la urgencia que le corresponde; no se lee dos veces lo mismo. |
+| Foco tras enviar | **Se queda en el campo** (que se vacía) o, si se envió con un ejemplo, **en el ejemplo pulsado**. No salta a la respuesta | Mover el foco desorienta (apartado 10.3). La respuesta se anuncia por la región viva y la persona puede seguir escribiendo. Quien quiera releer, sube con las flechas del lector o con Mayús+Tab. |
+| Foco al entrar | Al abrir `#/asistente` el foco va al `<h1>` (`tabindex="-1"`) | Regla general de cambio de vista (10.3). |
+| Orden de lectura y tabulación | Cabecera, `<h1>`, aviso, conversación (enlaces "Ver detalle" y botones "Ver las N restantes"), "Pruebe con:", etiqueta y campo, Enviar, "Borrar la conversación", pie. El orden del código es el visual | Sin `tabindex` positivo. El aviso va antes de la conversación para leerse primero. |
+| Teclado | Intro en el campo = enviar; Intro o Espacio en un ejemplo = enviar esa pregunta; Tab/Mayús+Tab recorren todo; no hay Escape ni atajos propios | Todo lo hace el navegador por defecto; no hay nada que aprender. |
+| Historial navegable | Cada mensaje es un `<li>` en una lista; las fuentes, otra lista anidada; los enlaces son alcanzables con Tab; enlace "Ir al campo de mensaje" al inicio | Se recorre con flechas de lector, con Tab y por listas, sin código especial. |
+| Objetivos táctiles | Campo 56 px, Enviar 56 px, ejemplos, "Ver detalle", "Ver las N restantes", "Intentar de nuevo" y "Borrar la conversación" >= 44 px, separados >= 8 px | Apartado 6. |
+| Foco visible | Mismo anillo de 3 px con halo (`--color-foco`, `--foco-halo`) en campo, botones, ejemplos y enlaces | Apartado 10.2. |
+| Movimiento | Sin animación de "escribiendo" letra a letra, sin deslizar burbujas al entrar; el círculo gira solo si no hay `prefers-reduced-motion` (si lo hay, texto estático); el desplazamiento a la respuesta es instantáneo con esa preferencia | Nada se mueve por sorpresa. |
+| Color | Nada se distingue solo por color: quién habla (texto, icono, forma, posición), el aviso ("Aviso:"/"Error:"), el límite del contador (texto) | Apartado 10.1. |
+| Contraste | No se añaden colores nuevos: todos los tokens `--chat-*` son alias de colores medidos (valores en `tokens.css`; mínimo 6,6:1 en texto y 5,3:1 en bordes, que piden 3:1; claro y oscuro) | Un color nuevo sin medir es un riesgo evitable. |
+| Zoom 200 % y 320 px | Todo en `rem`, sin scroll horizontal, nombres largos con `overflow-wrap: anywhere`, campo y botón apilados | WCAG 1.4.4 y 1.4.10. |
+| `lang` y lectura de iconos | `lang="es"`; los iconos de persona, bocadillo, "i" y flecha son `aria-hidden="true"`: el rótulo "Usted"/"Asistente" ya identifica | Sin ruido para el lector de pantalla. |
 
 ---
 
@@ -643,6 +846,7 @@ Toda zona que carga datos debe tener estos estados diseñados; nunca una pantall
 | **Error de entrada** (campo vacío o de una letra) | Mensaje bajo el campo con icono y la palabra "Error:", borde del campo en color de error, foco al campo, `aria-invalid` (detalle en 7.2.4) | Vacío: "Error: escriba el nombre de un medicamento." Una letra: "Error: escriba al menos 2 letras del nombre del medicamento." | Explica cómo corregirlo, no solo que está mal. Coincide con el mínimo de la API. |
 | **Parámetro rechazado** (422) | Se trata como error de red | (texto de "Error de red") | La persona no puede corregir un parámetro interno; el `detail` (texto o lista) nunca se muestra en pantalla. |
 | **No encontrado** (detalle inexistente, 404) | Mensaje + enlace "Volver al listado" | "No encontramos este problema de suministro. Puede que haya sido retirado." | Salida clara, no callejón sin salida. |
+| **Estados del Asistente** (bienvenida, enviando, respuesta, "No tengo información sobre esto", red, 429, 503, 422) | Diseñados aparte, con sus textos | Ver 8.3.6 y 8.3.7 | El chat tiene estados propios (p. ej. el "no hay datos" no es un error); se detallan junto a su pantalla. |
 | **Datos desactualizados** (opcional) | Aviso amarillo | "Los datos pueden no estar actualizados. Última actualización: 12/11/2026." | Transparencia en información sanitaria. |
 
 Normas de estilo de los mensajes:
@@ -704,6 +908,56 @@ Normas de estilo de los mensajes:
 5. En la portada: probar Intro, el botón, los dos ejemplos, el error con campo vacío y con una letra, y abrir y cerrar "Más opciones" solo con teclado; comprobar que el recuento de filtros se actualiza y que con estado "Resueltos" la casilla de vencidos queda desactivada.
 6. Ver las seis combinaciones de la tabla 7.12 (incluida "activo + vencido") con datos de ejemplo, en tema claro, en oscuro y con el color desactivado (escala de grises): "Vencido" debe seguir distinguiéndose por palabra, icono y borde.
 
+7. En el Asistente: pasar la **checklist ampliada del apartado 10.8**.
+
+### 10.8 Checklist ampliada del Asistente
+
+Marcar cada punto antes de dar la pantalla por terminada.
+
+**Contenido y honestidad**
+- [ ] Toda respuesta sale de la API; la interfaz no añade datos, ni reescribe `respuesta`, ni inventa estado o fechas de las fuentes.
+- [ ] Con `encontrado: false` se ve exactamente "No tengo información sobre esto" (comparar carácter a carácter), sin colores de error ni la palabra "Error".
+- [ ] El aviso permanente es visible siempre, sin botón de cerrar, y dice: qué es, que no es un médico, que no da consejos ni dosis, que consulte a su médico o farmacéutico, la fecha de los datos (la misma que el pie) y que las preguntas no se guardan en el navegador.
+- [ ] La fecha del aviso coincide con la del pie; si no hay fecha, no se inventa.
+
+**Teclado y foco**
+- [ ] Todo se hace solo con teclado: escribir, Intro envía, ejemplos con Intro o Espacio, "Ver detalle", "Ver las N restantes", "Intentar de nuevo", "Borrar la conversación".
+- [ ] El orden de tabulación coincide con el visual y no hay `tabindex` positivo.
+- [ ] Tras enviar, el foco se queda en el campo (o en el ejemplo pulsado) y el campo se vacía.
+- [ ] Tras "Borrar la conversación", el foco va al campo; al entrar en la vista, al `<h1>`.
+- [ ] Foco visible (anillo de 3 px con halo) en campo, botones, ejemplos y enlaces, en claro y en oscuro.
+- [ ] No hay trampas de teclado ni scroll interno en la conversación.
+
+**Lectores de pantalla**
+- [ ] El `<ol role="log">` existe vacío al cargar la página y anuncia cada respuesta nueva una sola vez.
+- [ ] "Buscando en la base de datos..." se anuncia (`role="status"`) y no se repite como mensaje del historial.
+- [ ] Los errores se anuncian al momento (`role="alert"`); los errores del campo llevan `aria-invalid` y `aria-describedby`.
+- [ ] Cada mensaje se identifica con "Usted" o "Asistente" en texto; los iconos son `aria-hidden`.
+- [ ] El enlace "Ver detalle" se anuncia con el nombre del medicamento ("Ver detalle de IBUPROFENO...").
+- [ ] El contador no habla en cada tecla; solo avisa al llegar a 30 caracteres de margen.
+
+**Visual**
+- [ ] Quién habla se distingue también en escala de grises (nombre, icono, posición, forma de esquina, borde).
+- [ ] Contraste >= 4,5:1 en texto y >= 3:1 en bordes y foco, en claro y en oscuro (tokens `--chat-*` verificados).
+- [ ] Objetivos >= 44 px (campo y Enviar, 56 px) y separación >= 8 px.
+- [ ] Zoom 200 % y ancho de 320 px sin scroll horizontal; nombres largos no desbordan.
+- [ ] `prefers-reduced-motion`: sin giro, sin desplazamiento suave, sin animaciones.
+- [ ] El campo no es fijo en el borde inferior y no tapa contenido.
+
+**Estados** (probar cada uno con una respuesta simulada)
+- [ ] Bienvenida (sin mensajes), con los dos ejemplos.
+- [ ] Enviando, con el mensaje de 8 s ("Esto está tardando...") y el corte a los 20 s.
+- [ ] Respuesta con datos y fuentes (1, 5 y más de 5 fuentes), y respuesta con datos sin fuentes (recuento).
+- [ ] "No tengo información sobre esto" con sugerencias.
+- [ ] Error de red (con "Intentar de nuevo"), 503 (sin botón), 429 (aviso), 422 inesperado.
+- [ ] Campo vacío, 1 carácter, 300 exactos (se envía) y 301 (error con el número).
+
+**Seguridad y privacidad**
+- [ ] Todo texto de la API y de la usuaria entra por `textContent`; probar una respuesta con `<img src=x onerror=alert(1)>` y comprobar que se ve literal.
+- [ ] El `cn` de la ruta de "Ver detalle" va codificado; ninguna URL sale de la respuesta.
+- [ ] No hay `localStorage`, `sessionStorage`, cookies ni la pregunta en la URL; al recargar, la conversación desaparece.
+- [ ] "Atrás" desde un detalle vuelve al asistente con la conversación intacta.
+
 ---
 
 ## 11. Responsive (diseño adaptable)
@@ -764,6 +1018,27 @@ Notas:
 | Volver | Volver al listado |
 | Quitar filtros | Quitar filtros |
 | Reintentar | Intentar de nuevo |
+| Asistente: enlace de cabecera | Asistente |
+| Asistente: titular | Pregunte al asistente |
+| Asistente: frase bajo el titular | Consulta los problemas de suministro de medicamentos ya cargados. |
+| Asistente: aviso permanente | Ver apartado 8.3.5 (literal) |
+| Asistente: rótulos de los mensajes | Usted / Asistente |
+| Asistente: bienvenida | Hola. Puedo decirle qué problemas de suministro hay en la base de datos de la AEMPS: por ejemplo, si hay problemas con un medicamento o cuántos hay activos. Pregúnteme lo que quiera saber o elija una de estas preguntas: |
+| Asistente: ejemplos | Pruebe con: / ¿Hay problemas con el ibuprofeno? / ¿Cuántos problemas activos hay? |
+| Asistente: etiqueta del campo | Escriba su pregunta |
+| Asistente: ayuda del campo | Por ejemplo: ¿Hay problemas con el ibuprofeno? |
+| Asistente: contador | 0 de 300 caracteres / Le quedan 30 caracteres |
+| Asistente: botón | Enviar / Enviando... |
+| Asistente: enviando | Buscando en la base de datos... / Esto está tardando más de lo habitual... |
+| Asistente: sin datos | **No tengo información sobre esto** + Solo puedo responder con los datos de problemas de suministro que tengo cargados. Puede preguntarme, por ejemplo: |
+| Asistente: fuentes | Fuentes / Código nacional: 123456 / Ver detalle / Ver las N restantes |
+| Asistente: errores del campo | Error: escriba su pregunta. / Error: escriba una pregunta con al menos 2 letras. / Error: la pregunta es demasiado larga (412 de 300 caracteres). Acórtela, por favor. |
+| Asistente: error de red | Error: no hemos podido enviar su pregunta. Compruebe su conexión a internet e inténtelo de nuevo. |
+| Asistente: 503 | Error: el asistente no tiene datos disponibles ahora mismo. Vuelva a intentarlo más tarde. |
+| Asistente: 429 | Aviso: ha hecho muchas preguntas seguidas. Espere unos segundos y vuelva a intentarlo. |
+| Asistente: 422 inesperado | Error: no hemos podido entender su pregunta. Pruebe a escribirla de otra forma. |
+| Asistente: borrar | Borrar la conversación / Conversación borrada |
+| Asistente: salto | Ir al campo de mensaje |
 | Pie | Fuente: AEMPS. Esta web es informativa y no sustituye el consejo de su médico o farmacéutico. |
 
 Por qué un catálogo: reutilizar siempre la misma palabra para lo mismo (nunca "Buscar" y a veces "Consultar"; nunca "Vencido" y a veces "Caducado", que se confundiría con la caducidad de un medicamento) reduce la confusión.
@@ -787,12 +1062,20 @@ Por qué un catálogo: reutilizar siempre la misma palabra para lo mismo (nunca 
 - No escribir "Caducado" en lugar de "Vencido", ni "Indefinido", "Pendiente" o un guion donde falta la fecha de fin.
 - No atenuar (opacidad, gris) las tarjetas de problemas vencidos.
 - No usar `title` o el hover para explicar algo importante: no funcionan con teclado ni en el móvil.
+- Asistente: no ponerlo como panel o burbuja flotante; no fijar el campo al borde de la pantalla; no dar al chat una caja con scroll propio.
+- Asistente: no usar `innerHTML` (ni equivalentes) con texto de la API o de la usuaria; todo es texto plano.
+- Asistente: no guardar la conversación (ni en el navegador ni en la URL) y no distinguir quién habla solo por color o por el lado.
+- Asistente: no presentar "No tengo información sobre esto" como error (sin rojo, sin "Error", sin `role="alert"`), ni cambiar la frase por variantes.
+- Asistente: no hacer que el asistente "hable" para decir fallos técnicos (red, 429, 503): son cajas del sistema, no mensajes del asistente.
+- Asistente: no añadir consejos, dosis ni interpretaciones a las respuestas, ni quitar el aviso permanente.
 
 ---
 
 ## 14. Entrega para la fase de frontend
 
 - `frontend/tokens.css` se carga **antes** que cualquier otro CSS. Tokens nuevos de la versión 2.0: `--color-realce`, `--color-primario-suave`, `--color-primario-suave-texto`, `--buscador-alto`, `--buscador-ancho`, `--buscador-radio`, `--buscador-borde`, `--ejemplo-fondo`, `--ejemplo-texto`, `--ejemplo-borde`, `--texto-2xl`, `--texto-hero`, `--peso-extra`, `--interlineado-hero`, `--espaciado-hero`, `--espacio-9`, `--radio-xl`, `--sombra-lg`. Cambian de valor: la paleta (azul eléctrico `#1F3FE0`, blancos azulados), `--radio-sm/md/lg` (más redondeados) y la sombra media. Los demás nombres no cambian, así que el CSS actual sigue funcionando (con aspecto nuevo) mientras se rehace.
+- **Tokens nuevos de la versión 2.1 (Asistente)**, todos alias de colores ya medidos: `--chat-ancho`, `--chat-burbuja-ancho`, `--chat-usuario-fondo/texto/borde`, `--chat-asistente-fondo/texto/borde`, `--chat-aviso-fondo/texto`, `--chat-radio-burbuja`, `--chat-radio-esquina`, `--chat-campo-alto-min`. No se ha tocado ningún nombre ni valor existente, y no hay colores nuevos (los contrastes están anotados en `tokens.css`). Por qué alias: un color nuevo exige medirlo y volver a justificarlo; reutilizar la paleta mantiene la web coherente.
+- Tareas para frontend (Asistente, tras el OK): ruta `#/asistente` y enlace en la cabecera con `aria-current`; vista según 8.3; la constante `API_BASE` también para `POST /api/chat`; conversación solo en memoria; todo texto con `textContent`; datos de ejemplo simulados para cada estado (8.3.6), porque la API puede no devolver 429/503 a voluntad.
 - **Aviso:** `frontend/tokens.css` ya contiene los valores nuevos; si `index.html` lo enlaza, la web actual cambia de colores en cuanto se recargue. El rediseño de pantallas (HTML y CSS propio) sigue pendiente del OK de la usuaria.
 - Tareas para frontend tras el OK: portada con buscador grande y ejemplos (7.2), bloque `<details>` "Más opciones" con recuento y "Quitar filtros", línea de tipo de problema con el texto oficial, estados nuevos (9). Tarea para backend (opcional, 7.11): campo `tipo_texto` y corregir en `docs/API.md` la frase "CIMA no publica aquí el significado".
 - Siguiente paso (otra fase, no incluida aquí): `frontend/index.html`, `css/estilos.css` y JavaScript siguiendo este documento.

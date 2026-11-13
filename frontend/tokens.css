@@ -1,5 +1,5 @@
 /* ==========================================================================
-   tokens.css - Tokens de diseño del proyecto AEMPS (versión 2.0, estilo "limpio y vivo")
+   tokens.css - Tokens de diseño del proyecto AEMPS (versión 2.1, estilo "limpio y vivo")
    Explicación completa de cada decisión: docs/DISENO.md
 
    Reglas de uso:
@@ -71,6 +71,32 @@
   --ejemplo-fondo:          var(--color-primario-suave); /* ejemplos clicables (ibuprofeno, amoxicilina) */
   --ejemplo-texto:          var(--color-primario-suave-texto); /* 8,0:1 */
   --ejemplo-borde:          var(--color-primario);       /* 6,5:1 sobre realce: el chip se ve como botón */
+
+  /* ---------- Asistente (chatbot) - v2.1 ----------
+     Son ALIAS de colores ya medidos: no se ha creado ningún color nuevo, así que
+     todos los pares heredan un contraste ya comprobado (claro y oscuro).
+     Contrastes (claro / oscuro) medidos con script:
+       texto sobre burbuja de la usuaria (primario-suave):  14,3:1 / 11,5:1
+       texto suave sobre burbuja de la usuaria:              6,7:1 / 6,6:1
+       texto sobre burbuja del asistente (superficie):      16,0:1 / 14,7:1
+       enlace primario sobre burbuja del asistente:          6,9:1 / 7,2:1
+       enlace primario sobre tarjeta de fuente (fondo):      7,4:1 / 8,1:1
+       texto suave sobre el aviso permanente (realce):       7,0:1 / 7,6:1
+       borde sobre superficie / fondo (mín. 3:1):            5,3:1 y 5,6:1 / 5,3:1 y 6,0:1
+       borde primario sobre burbuja de la usuaria (mín. 3:1): 6,2:1 / 5,6:1 */
+  --chat-ancho:             48rem;   /* 768 px: columna de conversación, más estrecha que el contenido */
+  --chat-burbuja-ancho:     40rem;   /* 640 px: ancho máximo de una burbuja (líneas cómodas de leer) */
+  --chat-usuario-fondo:     var(--color-primario-suave); /* burbuja de la usuaria */
+  --chat-usuario-texto:     var(--color-texto);
+  --chat-usuario-borde:     var(--color-primario);
+  --chat-asistente-fondo:   var(--color-superficie);     /* burbuja del asistente */
+  --chat-asistente-texto:   var(--color-texto);
+  --chat-asistente-borde:   var(--color-borde);
+  --chat-aviso-fondo:       var(--color-realce);         /* aviso permanente "qué es el asistente" */
+  --chat-aviso-texto:       var(--color-texto);
+  --chat-radio-burbuja:     var(--radio-lg);  /* esquinas redondeadas... */
+  --chat-radio-esquina:     0.25rem;          /* ...salvo la esquina "de quien habla": forma distinta, no solo color */
+  --chat-campo-alto-min:    3.5rem;           /* 56 px: campo de mensaje cómodo (la altura crece con el texto) */
 
   /* ---------- Tipografía ---------- */
   /* Fuentes del sistema: carga instantánea, sin servidores externos, muy legibles */
