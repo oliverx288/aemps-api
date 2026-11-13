@@ -73,7 +73,10 @@ def get_db():
     """
     if not RUTA_DB.exists():
         raise HTTPException(503, "Base de datos no disponible. Ejecuta primero la importación.")
-    con = sqlite3.connect(f"file:{RUTA_DB}?mode=ro", uri=True)
+    # check_same_thread=False: FastAPI puede abrir esta conexion en un hilo y
+    # usarla en otro. Es seguro aqui porque cada peticion tiene su propia
+    # conexion (nunca se comparte entre peticiones) y es de solo lectura.
+    con = sqlite3.connect(f"file:{RUTA_DB}?mode=ro", uri=True, check_same_thread=False)
     con.row_factory = sqlite3.Row  # permite leer columnas por nombre
     try:
         yield con
