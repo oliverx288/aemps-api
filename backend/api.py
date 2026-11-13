@@ -1,6 +1,6 @@
 """
 API FastAPI de problemas de suministro (AEMPS).
-Cumple el contrato de docs/API.md (version 1.2). Solo LEE de backend/aemps.db;
+Cumple el contrato de docs/API.md (version 1.4). Solo LEE de backend/aemps.db;
 los datos se cargan con backend/importar.py.
 
 ARRANCAR (desde la raiz del repo, con el entorno virtual activado):
@@ -28,7 +28,10 @@ from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict, StrictStr, field_validator
+
+import chat
+from limites_chat import LimitesChat, instalar_filtro_logs
 
 BASE = Path(__file__).resolve().parent
 RUTA_DB = BASE / "aemps.db"
@@ -48,11 +51,18 @@ docs_activas = os.getenv("ENABLE_DOCS", "1").strip().lower() not in ("0", "false
 
 app = FastAPI(
     title="Problemas de suministro AEMPS",
-    version="1.2",
+    version="1.4",
     docs_url="/docs" if docs_activas else None,
     redoc_url="/redoc" if docs_activas else None,
     openapi_url="/openapi.json" if docs_activas else None,
 )
+
+# Limites de POST /api/chat (tasa y tamano del cuerpo, hallazgo S-09). Se anade ANTES que
+# CORS a proposito: asi queda por dentro y sus respuestas 413/429 llevan tambien las
+# cabeceras CORS (si no, el navegador no dejaria al frontend leer el error).
+app.add_middleware(LimitesChat)
+# Que uvicorn nunca registre el texto de una pregunta (ver limites_chat.py).
+instalar_filtro_logs()
 
 # CORS: el navegador solo deja al frontend llamar a la API si el origen esta en la lista.
 def leer_origenes():
@@ -320,10 +330,25 @@ def resumen(con: sqlite3.Connection = Depends(get_db)):
 
 
 class PeticionChat(BaseModel):
-    mensaje: str
+    # Campos extra (p. ej. {"mensaje": "...", "x": 1}) dan 422.
+    model_config = ConfigDict(extra="forbid")
+    # StrictStr: solo vale un texto (un numero, una lista o null dan 422).
+    mensaje: StrictStr
+
+    @field_validator("mensaje")
+    @classmethod
+    def validar_mensaje(cls, v):
+        # Se limpia (control -> espacios, sin espacios en los extremos) y deben quedar
+        # entre 2 y 300 caracteres, con al menos 2 que no sean espacios (como q en S-08).
+        limpio = chat.limpiar_mensaje(v)
+        if not 2 <= len(limpio) <= 300 or sum(not c.isspace() for c in limpio) < 2:
+            # Mensaje fijo: nunca se repite el texto enviado.
+            raise ValueError("el mensaje debe tener entre 2 y 300 caracteres (al menos 2 que no sean espacios)")
+        return limpio
 
 
 @app.post("/api/chat")
-def chat(peticion: PeticionChat):
-    # Ruta reservada: el chatbot llegara en una fase posterior.
-    raise HTTPException(501, "El chatbot todavía no está disponible")
+def preguntar(peticion: PeticionChat, con: sqlite3.Connection = Depends(get_db)):
+    # La ruta solo pasa la pregunta al motor (backend/chat.py). No se guarda ni se
+    # escribe en ningun log: el texto solo vive durante esta funcion.
+    return chat.responder(con, peticion.mensaje, hoy_madrid(), TIPOS_TEXTO)
