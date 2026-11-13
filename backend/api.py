@@ -70,6 +70,44 @@ app.add_middleware(
 )
 
 
+# Cabeceras de seguridad basicas para TODAS las respuestas de la API:
+#  - nosniff: el navegador no "adivina" el tipo del contenido (siempre es JSON).
+#  - X-Frame-Options: nadie puede meter la API dentro de un <iframe> de otra web.
+#  - Referrer-Policy: no se envia la direccion de origen a terceros.
+CABECERAS_SEGURIDAD = {
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    "Referrer-Policy": "no-referrer",
+}
+
+
+class CabecerasSeguridad:
+    """Middleware ASGI minimo: anade CABECERAS_SEGURIDAD a cada respuesta."""
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+
+        async def enviar(mensaje):
+            if mensaje["type"] == "http.response.start":
+                cabeceras = list(mensaje.get("headers", []))
+                existentes = {k.lower() for k, _ in cabeceras}
+                for k, v in CABECERAS_SEGURIDAD.items():
+                    if k.lower().encode() not in existentes:
+                        cabeceras.append((k.lower().encode(), v.encode()))
+                mensaje = {**mensaje, "headers": cabeceras}
+            await send(mensaje)
+
+        await self.app(scope, receive, enviar)
+
+
+app.add_middleware(CabecerasSeguridad)
+
+
 # ---------------------------------------------------------------- utilidades
 
 def hoy_madrid():
@@ -164,7 +202,10 @@ async def error_base(request: Request, exc: sqlite3.OperationalError):
 
 @app.exception_handler(Exception)
 async def error_inesperado(request: Request, exc: Exception):
-    return JSONResponse({"detail": "Error interno del servidor"}, status_code=500)
+    # Este manejador queda FUERA de los middlewares: ponemos las cabeceras a mano.
+    return JSONResponse(
+        {"detail": "Error interno del servidor"}, status_code=500, headers=CABECERAS_SEGURIDAD
+    )
 
 
 # ------------------------------------------------------------------- endpoints
