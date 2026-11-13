@@ -165,7 +165,10 @@ async function pedir(ruta, parametros = {}, signal) {
 
   let respuesta;
   try {
-    respuesta = await fetch(url, { signal, headers: { Accept: "application/json" } });
+    // En modo simulado (?simulado=1) responde una API falsa en memoria (js/simulado.js)
+    respuesta = window.AEMPS_SIMULADO
+      ? await window.AEMPS_SIMULADO.responder(ruta, Object.fromEntries(consulta))
+      : await fetch(url, { signal, headers: { Accept: "application/json" } });
   } catch (fallo) {
     if (fallo.name === "AbortError") throw fallo; // la cancelamos nosotros: no es un error
     console.error("Sin respuesta de la API:", url, fallo);
@@ -823,7 +826,21 @@ async function cargarFechaPie() {
   }
 }
 
-function iniciar() {
+/** Carga js/simulado.js (API falsa) y avisa con un banner visible. Solo con ?simulado=1. */
+function cargarSimulador() {
+  return new Promise((resolver) => {
+    const script = el("script", { src: "js/simulado.js" });
+    script.addEventListener("load", resolver);
+    script.addEventListener("error", resolver); // si falla, se sigue con la API real
+    document.head.append(script);
+    dom.bannerSimulado.hidden = false;
+    dom.bannerSimulado.append(crearMensaje("aviso",
+      "Modo simulado: estos datos son de ejemplo y no vienen de la AEMPS."));
+  });
+}
+
+async function iniciar() {
+  if (new URLSearchParams(location.search).get("simulado") === "1") await cargarSimulador();
   activarControlesListado();
   window.addEventListener("hashchange", mostrarRuta);
   mostrarRuta();
