@@ -310,15 +310,16 @@ def respuesta_un_medicamento(f, tipo, desde, hasta, hoy, tipos_texto):
 def respuesta_lista(total, activos, filas, terminos, hoy):
     """Varios medicamentos (2 o mas): una linea por cada uno, maximo 5, nunca elige uno."""
     resueltos = total - activos
-    coincide = f"que coinciden con «{' '.join(terminos)}»"
+    nombre = f"«{' '.join(terminos)}»"
     if resueltos == 0:
-        cabecera = f"Sí, hay {total} medicamentos con problema de suministro activo {coincide}"
+        cabecera = f"Sí, hay {total} medicamentos con problema de suministro activo que coinciden con {nombre}"
     elif activos == 0:
-        cabecera = f"No consta ningún problema activo {coincide}; constan {total} como resueltos"
+        cabecera = f"No consta ningún problema activo con {nombre}; constan {total} como resueltos"
     else:
         cabecera = (
             f"Sí, hay {total} medicamentos con problema de suministro "
-            f"({activos} activos y {resueltos} resueltos) {coincide}"
+            f"({activos} {plural(activos, 'activo', 'activos')} y "
+            f"{resueltos} {plural(resueltos, 'resuelto', 'resueltos')}) que coinciden con {nombre}"
         )
     lineas = "\n".join(linea(f, hoy) for f in filas)
     if total > MAX_FUENTES:
