@@ -1,6 +1,6 @@
 """
 API FastAPI de problemas de suministro (AEMPS).
-Cumple el contrato de docs/API.md (version 1.1). Solo LEE de backend/aemps.db;
+Cumple el contrato de docs/API.md (version 1.2). Solo LEE de backend/aemps.db;
 los datos se cargan con backend/importar.py.
 
 ARRANCAR (desde la raiz del repo, con el entorno virtual activado):
@@ -40,7 +40,7 @@ ORIGENES_POR_DEFECTO = (
     "http://localhost:8080,http://127.0.0.1:8080"
 )
 
-app = FastAPI(title="Problemas de suministro AEMPS", version="1.1")
+app = FastAPI(title="Problemas de suministro AEMPS", version="1.2")
 
 # CORS: el navegador solo deja al frontend llamar a la API si el origen esta en la lista.
 origenes = [o.strip() for o in os.getenv("CORS_ORIGINS", ORIGENES_POR_DEFECTO).split(",") if o.strip()]
@@ -90,6 +90,26 @@ SQL_ACTIVO = "(activo = 1 AND en_origen = 1)"
 # vencido: tiene fecha de fin y ya paso (el parametro ? es la fecha de hoy).
 SQL_VENCIDO = "(fecha_fin IS NOT NULL AND fecha_fin < ?)"
 
+# Texto OFICIAL de cada codigo de tipo de problema (codigo -> texto).
+# Fuente: AEMPS, "CIMA REST API - PROBLEMAS DE SUMINISTRO", version 1.01 (04/09/2019),
+# seccion 5.1 "Tablas maestras - Tipo de problema de suministro":
+# https://www.aemps.gob.es/informa/notasInformativas/medicamentosUsoHumano/problemasSuministro/2019/docs/CIMA-problemas-suministro.pdf
+# Textos literales de la tabla, con solo dos retoques ya decididos: "solo" sin tilde
+# (codigo 2) y sin los dos puntos finales (codigo 1).
+# Los codigos 10, 11 y 12 existen en los datos pero NO tienen texto oficial: no se
+# inventan, la API devuelve null para ellos. Documento de 2019: revisar si hay tabla nueva.
+TIPOS_TEXTO = {
+    1: "Consultar Nota Informativa",
+    2: "Suministro solo a hospitales.",
+    3: "El médico prescriptor deberá determinar la posibilidad de utilizar otros tratamientos comercializados.",
+    4: "Desabastecimiento temporal.",
+    5: "Existe/n otro/s medicamento/s con el mismo principio activo y para la misma vía de administración.",
+    6: "Existe/n otro/s medicamento/s con los mismos principios activos y para la misma vía de administración.",
+    7: "Se puede solicitar como medicamento extranjero.",
+    8: "Se recomienda restringir su prescripción reservándolo para casos en que no exista una alternativa apropiada.",
+    9: "El titular de autorización de comercialización está realizando una distribución controlada al existir unidades limitadas.",
+}
+
 
 def fila_a_dict(f, hoy, con_actualizado=False):
     """Convierte una fila de la base en el JSON del contrato."""
@@ -97,6 +117,8 @@ def fila_a_dict(f, hoy, con_actualizado=False):
         "cn": f["cn"],
         "nombre": f["nombre"],
         "tipo_problema": f["tipo_problema"],
+        # Texto oficial del tipo; .get devuelve None (null en JSON) si el codigo no esta en la tabla.
+        "tipo_texto": TIPOS_TEXTO.get(f["tipo_problema"]),
         "fecha_inicio": f["fecha_inicio"],
         "fecha_fin": f["fecha_fin"],
         "estado": "activo" if (f["activo"] == 1 and f["en_origen"] == 1) else "resuelto",
