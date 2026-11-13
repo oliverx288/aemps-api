@@ -3,7 +3,7 @@
 Este documento es la **fuente de verdad** para el frontend y el backend. Si algo
 cambia en la API, se cambia primero aquí y se avisa.
 
-- Versión del contrato: **1.2** (la 1.1 la aprobó la usuaria; la 1.2 añade solo `tipo_texto`; ver registro de cambios en la sección 7)
+- Versión del contrato: **1.3** (la 1.1 la aprobó la usuaria; la 1.2 añade solo `tipo_texto`; la 1.3 define `POST /api/chat` y está pendiente de aprobación; ver registro de cambios en la sección 7)
 - Base de la API: `http://localhost:8000` (desarrollo). Todas las rutas empiezan por `/api`.
 - Formato: JSON en UTF-8. Los nombres de los campos están en español y en `snake_case`.
 - La API **solo lee de nuestra base de datos SQLite** (`backend/aemps.db`). Nunca llama a CIMA
@@ -157,11 +157,13 @@ Todos los errores devuelven el código HTTP correspondiente y un JSON con la cla
 | `200` | Todo correcto | Datos |
 | `404` | El `cn` pedido no existe en la base | `{"detail": "No existe ningún problema de suministro con cn 000000"}` |
 | `422` | Parámetro inválido (p. ej. `pagina=0`, `estado=otro`) | `{"detail": [{"loc": ["query","pagina"], "msg": "...", "type": "..."}]}` (formato estándar de FastAPI) |
-| `501` | Endpoint reservado, aún no implementado (chatbot) | `{"detail": "El chatbot todavía no está disponible"}` |
+| `413` | Cuerpo de la petición demasiado grande (solo `POST /api/chat`, más de 2 KB) | `{"detail": "La petición es demasiado grande"}` |
+| `429` | Demasiadas peticiones (solo `POST /api/chat`) | `{"detail": "Demasiadas preguntas. Espera unos segundos e inténtalo de nuevo."}` + cabecera `Retry-After` |
+| `501` | Chatbot aún no implementado (solo hasta que se implemente la sección 4.5) | `{"detail": "El chatbot todavía no está disponible"}` |
 | `500` | Error inesperado del servidor | `{"detail": "Error interno del servidor"}` |
 | `503` | La base de datos no existe o no se puede abrir (no se ha ejecutado la importación) | `{"detail": "Base de datos no disponible. Ejecuta primero la importación."}` |
 
-Nota: en `404`, `501`, `500` y `503` el `detail` es un texto; en `422` es una lista. El frontend debe
+Nota: en `404`, `413`, `429`, `501`, `500` y `503` el `detail` es un texto; en `422` es una lista. El frontend debe
 comprobar si es texto o lista antes de mostrarlo.
 
 ---
@@ -329,31 +331,379 @@ Respuesta `200`:
 
 ---
 
-### 4.5 `POST /api/chat`  (RESERVADO, fase posterior)
+### 4.5 `POST /api/chat`  (chatbot sin IA; contrato 1.3, pendiente de implementar)
 
-Se reserva la ruta y la forma de la petición para que el frontend pueda preparar su pantalla, pero **por ahora
-responde `501`**.
+> **Estado:** este contrato está **propuesto y pendiente del OK de la usuaria**. Hasta que se implemente, la ruta
+> sigue respondiendo `501` (sección 3). Al aprobarse se implementa exactamente lo que dice aquí.
 
-Petición (prevista):
+#### Principio de diseño
+
+El chatbot **no es una IA**. Es un programa de reglas fijas: (1) lee la pregunta, (2) decide a cuál de **7 tipos de
+pregunta** se parece, (3) busca en la tabla `problemas_suministro` y (4) rellena una **plantilla** con los campos
+que encuentra. No hay modelo de lenguaje, ni claves, ni llamadas a internet. Consecuencia: **no puede inventar nada**,
+porque cada dato que aparece en la respuesta (nombre, `cn`, fecha, tipo, observaciones) se copia de una fila de la
+base; y lo que no sepa lo contesta siempre con la misma frase exacta:
+
+```
+No tengo información sobre esto
+```
+
+(sin punto final, tal cual). Esa frase es una constante única del código; el frontend puede compararla para dar
+estilo distinto a la respuesta, pero se prefiere usar el campo `encontrado` (ver abajo).
+
+#### Petición
 
 ```json
 { "mensaje": "¿Hay problemas de suministro con el ibuprofeno?" }
 ```
 
-Respuesta `501` (actual):
+| Campo | Tipo | Reglas |
+|---|---|---|
+| `mensaje` | texto | Obligatorio. Se le quitan los espacios de los extremos y los caracteres de control (saltos de línea, tabuladores, byte nulo) se cambian por espacios. Debe quedar entre **2 y 300 caracteres** y contener al menos 2 que no sean espacios (la misma idea que `q` en la sección 4.2, hallazgo S-08). |
 
-```json
-{ "detail": "El chatbot todavía no está disponible" }
-```
+- No se admiten campos extra (`{"mensaje": "...", "x": 1}` da `422`). Cabecera: `Content-Type: application/json`.
+- La API **no guarda** los mensajes (ni en base de datos ni en logs): no hay historial ni datos personales. Cada
+  petición es independiente (el chatbot **no recuerda** la pregunta anterior; ver "Límites").
 
-Respuesta `200` (prevista, puede ampliarse cuando se implemente, avisando antes):
+#### Respuesta `200`
 
 ```json
 {
-  "respuesta": "Sí, hay 3 problemas activos con ibuprofeno...",
-  "cn_relacionados": ["650123", "650124"]
+  "respuesta": "Sí, hay 4 medicamentos con problema de suministro activo que coinciden con «ibuprofeno»:\n- ...",
+  "fuentes": [
+    {"cn": "656012", "nombre": "IBUPROFENO CINFA 20 MG/ML SUSPENSIÓN ORAL EFG 1 frasco de 200 ml"}
+  ],
+  "encontrado": true
 }
 ```
+
+| Campo | Tipo | Significado |
+|---|---|---|
+| `respuesta` | texto | Frase(s) para mostrar. **Texto plano**: nunca contiene HTML (ver "Seguridad"). Puede llevar saltos de línea `\n` (listas con `- `); el frontend debe pintarlo con `textContent` y `white-space: pre-line`. |
+| `fuentes` | lista | Los medicamentos de los que sale la respuesta: `{cn, nombre}` copiados de la base (nombre con los espacios repetidos reducidos a uno). **Máximo 5.** Lista vacía si no hay medicamentos concretos (p. ej. "cuántos hay" o la frase de "No tengo información"). El frontend puede enlazar cada `cn` con `GET /api/problemas/{cn}` para ver el detalle completo. |
+| `encontrado` | booleano | `true` si la respuesta está **respaldada por datos de la base** (aunque el dato sea "0 vencidos"); `false` si la respuesta es exactamente `No tengo información sobre esto`. |
+
+**Por qué estos campos.** `respuesta` es lo único que el frontend necesita pintar. `fuentes` da transparencia (la
+usuaria ve de qué registros sale lo que dice el bot) y sustituye al borrador `cn_relacionados` de la 1.2, que solo
+traía `cn`; con `nombre` el frontend no tiene que hacer otra petición para pintar los enlaces. `encontrado` evita que
+el frontend tenga que comparar textos para saber si hubo datos. **Cambio respecto al borrador anterior:**
+`cn_relacionados` desaparece (la ruta aún no estaba implementada, así que no rompe a nadie).
+
+**Códigos:** cualquier mensaje válido da `200`, incluida la respuesta "No tengo información sobre esto" (no es un
+error: la petición se entendió y se contestó). Los errores son solo los de la tabla de "Seguridad".
+
+#### Qué preguntas entiende (lista cerrada)
+
+Solo estos 7 tipos. Todo lo demás da la frase exacta. Se reconocen por palabras clave ya normalizadas (minúsculas,
+sin tildes, ver "Cómo se extrae el medicamento"); los ejemplos son orientativos, no hace falta escribir igual.
+
+| # | Tipo | Palabras clave (ejemplos) | Necesita medicamento | Datos que usa |
+|---|---|---|---|---|
+| 1 | **Estado** (el tipo por defecto) | "hay problema", "problemas con", "falta", "desabastecimiento", "estado", o solo el nombre | Sí | `nombre`, `cn`, `estado`, `fecha_inicio`, `fecha_fin`, `vencido`, `observaciones` |
+| 2 | **Cuántos activos** | "cuantos" + "problemas"/"activos" | No (si lleva medicamento, cuenta solo los suyos) | recuento por `estado` (igual que `/api/resumen`) |
+| 3 | **Desde cuándo** | "desde cuando", "cuando empezo", "inicio" | Sí | `fecha_inicio` |
+| 4 | **Hasta cuándo** | "hasta cuando", "cuando termina", "fin", "hasta" | Sí | `fecha_fin` (si es `null`: "sin fecha de fin prevista") y `vencido` |
+| 5 | **Qué significa el tipo** | "que significa", "tipo", "que quiere decir" | Sí | `tipo_problema` y `tipo_texto` oficial; si es `null` (códigos 10, 11, 12 u otros) dice que **no hay texto oficial** y, si existe, cita las `observaciones` |
+| 6 | **Cuáles están vencidos** | "vencidos", "caducados", "fecha pasada" | No | `vencido = true` con `estado = activo` (regla de la sección 5), máx. 5 en `fuentes` |
+| 7 | **Listado de coincidencias** | cualquier pregunta de 1, 3, 4 o 5 con un nombre que coincide con varios | Sí | ver "Varios resultados" |
+
+Si "desde cuándo" y "hasta cuándo" aparecen juntas, se contestan las dos. Si una pregunta mezcla varios tipos que
+no son compatibles (p. ej. "cuántos vencidos y qué significa el tipo"), se contesta solo el primero de la tabla.
+
+#### Cómo se extrae el medicamento (y cómo se evita acertar por casualidad)
+
+El texto de la usuaria no se interpreta "adivinando": se sigue este procedimiento fijo.
+
+1. **Normalizar** igual que `nombre_busqueda`: minúsculas, quitar tildes (NFKD), cualquier carácter que no sea letra
+   o número pasa a espacio, espacios repetidos a uno. Así `"¿Hay problema con el IBUPROFENO?"` queda
+   `"hay problema con el ibuprofeno"`. Además, tras este paso solo quedan letras, números y espacios: **no puede
+   sobrevivir ningún `<`, `>`, comilla ni símbolo**.
+2. **Filtro de fuera de alcance** (antes de buscar nada). Si el texto contiene alguna palabra de una lista fija
+   (dosis, dosificacion, tomar, tomo, puedo, debo, mg al dia, cada horas, embarazo, embarazada, lactancia, alcohol,
+   efectos, secundarios, contraindicaciones, interaccion, sintomas, diagnostico, enfermedad, dolor, fiebre, receta,
+   precio, comprar, farmacia, niños/ninos, bebe, mascota, perro, gato...), responde la frase exacta **sin consultar
+   la base**. Es una segunda barrera: aunque el nombre exista, una pregunta médica nunca recibe datos.
+3. **Número de 6 cifras (`cn`)**: si hay una palabra de exactamente 6 dígitos, se busca por `cn` exacto y **manda
+   sobre el nombre**. Si ese `cn` no existe: frase exacta (no se intenta adivinar por nombre).
+4. **Si no hay `cn`**: se quitan las palabras vacías (lista fija: `de, del, la, el, los, las, un, una, con, para, por,
+   en, y, o, que, es, esta, estan, hay, algun, alguno, me, te, dime, puedes, decir, favor, sobre, medicamento,
+   medicamentos, problema, problemas, suministro, falta, faltan, desabastecimiento, estado, cuantos, cuales, cuando,
+   desde, hasta, empezo, termina, inicio, fin, fecha, tipo, significa, quiere, activo, activos, vencido, vencidos,
+   hoy, ahora, mismo`) y las palabras clave de la tabla anterior. Lo que **queda** son los *términos de nombre*.
+5. **Reglas para aceptar términos** (todas obligatorias; si alguna falla: frase exacta, no se busca):
+   - Debe quedar **al menos 1 término** de **4 o más caracteres** (descarta "de", "pan", "sal", "ya"...).
+   - Máximo **6 términos** y cada uno de **40 caracteres** como máximo (más = frase exacta).
+   - **Todos** los términos que queden deben aparecer en el nombre (AND, no OR). Así, `"ibuprofeno para mi gato"`
+     no acierta con ibuprofeno solo por una palabra: `"mi"` y `"gato"` no están en ningún nombre y no hay resultado.
+   - Cada término debe coincidir con el **comienzo de una palabra** de `nombre_busqueda` (`"ibu"` no vale por tener
+     menos de 4 letras; `"ibup"` coincide con "ibuprofeno"; `"profeno"` no coincide porque está en medio de la palabra).
+     Se hace con `LIKE ? ESCAPE '\'` y dos patrones (`'término%'` o `'% término%'`), siempre con parámetros `?` y
+     escapando `%`, `_` y `\` (igual que `q` en `/api/problemas`).
+6. **Sin IA no hay "sinónimos"**: no se traduce "analgésico" a "paracetamol", ni "aspirina" a "ácido acetilsalicílico".
+   Si no está en el nombre del medicamento, no hay coincidencia (frase exacta). Es una limitación aceptada a cambio de
+   no equivocarse nunca.
+
+**Varios resultados (ambigüedad).** Los medicamentos que coinciden se ordenan por `fecha_inicio` descendente y luego
+por `cn` (el orden por defecto de la sección 4.2).
+
+| Coincidencias | Qué contesta |
+|---|---|
+| 0 | `No tengo información sobre esto` |
+| 1 | Respuesta completa de ese medicamento (según el tipo de pregunta) |
+| 2 a 5 | Una línea por medicamento con su `cn` (todos en `fuentes`) |
+| 6 o más | El total real y las **5 primeras** líneas (tope), más: `Hay N en total; indica el cn o más palabras del nombre para concretar.` |
+
+El bot **nunca elige uno al azar** cuando hay varios.
+
+Sobre `estado`: la búsqueda por nombre mira todos los registros, pero la respuesta separa activos de resueltos
+(regla de la sección 5). Si solo hay resueltos dice que "no consta ningún problema activo" y que constan N como
+resueltos. Hoy todos los registros son activos, así que ese caso solo se verá cuando la AEMPS retire alguno.
+
+#### Plantillas (cada frase sale de campos de la base)
+
+Fechas siempre `YYYY-MM-DD` (como en toda la API, sección 3). `{...}` son campos de la fila.
+
+| Caso | Plantilla |
+|---|---|
+| Línea de medicamento | `- {nombre} (cn {cn}): problema {estado} desde {fecha_inicio}, {hasta {fecha_fin} / sin fecha de fin prevista}.` y, si `vencido`, se añade ` La fecha de fin prevista ya pasó.` |
+| 1 coincidencia (estado) | `{nombre} (cn {cn}) tiene un problema de suministro {estado}. Desde {fecha_inicio} {hasta {fecha_fin} / sin fecha de fin prevista}. Observaciones de la AEMPS: {observaciones}` |
+| Desde cuándo | `El problema de {nombre} (cn {cn}) empezó el {fecha_inicio}.` |
+| Hasta cuándo | `La fecha de fin prevista para {nombre} (cn {cn}) es {fecha_fin}.` o `{nombre} (cn {cn}) no tiene fecha de fin prevista.` (+ aviso de vencido) |
+| Tipo con texto | `{nombre} (cn {cn}): tipo de problema {tipo_problema}. Significado oficial de la AEMPS: {tipo_texto}` |
+| Tipo sin texto | `{nombre} (cn {cn}): tipo de problema {tipo_problema}. La AEMPS no ha publicado un texto oficial para este tipo.` y, si hay observaciones, ` Observaciones de la AEMPS: {observaciones}` |
+| Cuántos activos | `Ahora mismo hay {N} problemas de suministro activos.` (con medicamento: `... activos que coinciden con «{términos}».`) |
+| Vencidos | `Hay {N} problemas activos con la fecha de fin ya pasada:` + líneas (máx. 5), o `Ahora mismo no hay ningún problema activo con la fecha de fin ya pasada.` |
+
+Decisiones sobre el texto: (a) `{términos}` es lo único que viene de la usuaria y ya está normalizado (solo letras,
+números y espacios, máx. 40 caracteres por término), así que no puede meter símbolos; (b) las plantillas **no dan
+interpretaciones** ("puede que se acabe", "te recomiendo cambiar..."): solo repiten datos; (c) las `observaciones` y
+`tipo_texto` se citan literalmente, son texto de la AEMPS.
+
+#### Cuándo responde "No tengo información sobre esto"
+
+Siempre con la **misma frase exacta**, `encontrado: false` y `fuentes: []`, en estos casos:
+
+1. El nombre o el `cn` no coinciden con ningún registro (p. ej. un medicamento que no tiene problema de suministro:
+   la base solo contiene medicamentos **con** problema, así que "no consta" no equivale a "está disponible"; el bot no
+   afirma lo segundo nunca).
+2. La pregunta no es de ninguno de los 7 tipos (fuera de alcance).
+3. Saludos, charla, agradecimientos y mensajes sin contenido ("hola", "gracias", "¿quién eres?", "jajaja", "asdf").
+4. Consejo médico, dosis, diagnóstico, interacciones, embarazo, precio, dónde comprar (filtro del paso 2).
+5. Mensajes que solo tienen palabras vacías, o términos de menos de 4 letras, o más de 6 términos.
+6. Preguntas con un nombre válido **más** palabras que no están en el nombre (regla AND).
+7. Pregunta sobre otro dato que no tenemos (laboratorio, principio activo, alternativas, stock en una farmacia).
+
+**Decisión sobre la derivación al médico: la respuesta de la API es siempre la frase exacta, sin añadidos.** Razones:
+(a) la regla de la usuaria es "exactamente"; si unas veces añadiéramos una segunda frase habría que comprobar que
+la respuesta *empieza* por ella, y la prueba "nunca inventa" pierde su sencillez (una sola cadena, comparable con
+`==`); (b) el consejo "consulta a tu médico" no sale de ningún campo de la base, y el principio del bot es que toda
+frase sale de la base; (c) el aviso es más útil y más visible si es **texto fijo de la pantalla** que si depende de la
+pregunta: se propone que el frontend muestre siempre bajo el chat el aviso "Este asistente solo informa de los
+problemas de suministro registrados por la AEMPS. Para dudas sobre tu tratamiento, consulta a tu médico o
+farmacéutico." (redacción final: la decide uiux en `docs/DISENO.md`). **Punto a confirmar por la usuaria.**
+
+#### Límites
+
+- **Sin memoria**: cada mensaje es independiente. "¿Y hasta cuándo?" sin nombre da la frase exacta (no se asume el
+  medicamento anterior). Es más simple y evita contestar sobre un medicamento equivocado.
+- **Solo español**, sin corrector ortográfico: un nombre mal escrito ("ibuprofemo") no coincide y da la frase exacta.
+- **Datos de la importación**: la respuesta es tan actual como la última importación (`GET /api/salud`).
+- **Orden y desempate** deterministas: la misma pregunta con los mismos datos da siempre la misma respuesta.
+
+#### Seguridad (cierra el hallazgo S-09 de `docs/SEGURIDAD.md`)
+
+| Medida | Valor propuesto | Por qué / cómo |
+|---|---|---|
+| Longitud de `mensaje` | mín. **2**, máx. **300** (tras quitar espacios) | Una pregunta real cabe de sobra en 300 caracteres. Se valida con Pydantic (`min_length`/`max_length` + comprobación de 2 no espacios). |
+| Tamaño del cuerpo | máx. **2 KB** (2048 bytes) | 300 caracteres en UTF-8 son como mucho 1200 bytes; sobra margen para el JSON. Se comprueba **antes** de leer el cuerpo con la cabecera `Content-Length` y, si falta (envío por trozos), contando bytes mientras llegan y cortando al pasar de 2 KB. Un pequeño *middleware* de unas 20 líneas, sin librerías nuevas. |
+| Límite de tasa | **20 preguntas por minuto por cliente** (ventana deslizante de 60 s), más un tope global de **300 por minuto** | 20/min es holgado para una persona y corta a un script. Se guarda en memoria: un diccionario `{ip: lista de instantes}` con un candado (`threading.Lock`); en cada petición se descartan los instantes de más de 60 s y se cuenta. Sin Redis ni librerías. El cliente es `request.client.host`; las cabeceras `X-Forwarded-For` **no se leen** salvo que se active `TRUST_PROXY=1` en `.env` (si no, cualquiera podría falsearlas para saltarse el límite). El diccionario se limpia de IPs inactivas y tiene tope de 10 000 entradas para no crecer sin fin. Valores configurables: `CHAT_RATE_LIMIT` (20), `CHAT_RATE_WINDOW` (60), `CHAT_RATE_GLOBAL` (300). **Limitación:** con varios procesos de uvicorn cada uno cuenta aparte; para un despliegue serio se pondría también en el proxy. |
+| Orden de comprobaciones | 1) tasa, 2) tamaño del cuerpo, 3) validación de `mensaje`, 4) lógica | Las peticiones malformadas también cuentan para el límite de tasa. |
+| No reflejar el mensaje | Los errores no incluyen el texto enviado | Igual que el resto de la API (`422` sin `input`/`ctx`). Tampoco se guarda en logs. |
+| Texto sin HTML | `respuesta` nunca contiene HTML | Los únicos textos externos son los términos normalizados (solo letras/números/espacios) y campos de la base. Los de la base ya se validan al importar, y además la función que arma la respuesta elimina `<`, `>` y caracteres de control (cinturón y tirantes). El frontend lo pinta con `textContent`, nunca con `innerHTML`. |
+| SQL | Solo parámetros `?` | Como el resto de la API. El bot **solo hace `SELECT`**: no escribe nunca en la base (la conexión se abre en modo solo lectura, `file:...?mode=ro`). |
+| Sin red | El módulo del chatbot no importa nada que haga llamadas externas | No hay `requests`/`httpx` en su código; se comprueba en las pruebas bloqueando los sockets. |
+
+Errores específicos de esta ruta (formato `detail` actual):
+
+| Código | Cuándo | Cuerpo |
+|---|---|---|
+| `422` | `mensaje` falta, no es texto, tiene menos de 2 o más de 300 caracteres, o hay campos extra | `{"detail": [{"loc": ["body","mensaje"], "msg": "...", "type": "..."}]}` (estándar FastAPI, sin `input` ni `ctx`) |
+| `413` | El cuerpo pasa de 2 KB | `{"detail": "La petición es demasiado grande"}` |
+| `429` | Más de 20 preguntas en 60 s desde el mismo cliente (o tope global) | `{"detail": "Demasiadas preguntas. Espera unos segundos e inténtalo de nuevo."}` con cabecera `Retry-After: <segundos>` |
+| `503` | La base de datos no existe o no se puede abrir | `{"detail": "Base de datos no disponible. Ejecuta primero la importación."}` |
+| `500` | Error inesperado | `{"detail": "Error interno del servidor"}` |
+
+`413` es un código nuevo respecto a la tabla de la sección 3 (se añade allí). El frontend, ante `429`, debe avisar con
+el texto de `detail` y desactivar el botón de enviar durante `Retry-After` segundos.
+
+#### Conversaciones de ejemplo (datos reales de la base, 13-nov-2026)
+
+Comprobadas con `sqlite3` sobre `backend/aemps.db`. `\n` es un salto de línea.
+
+**1. Varios resultados (ibuprofeno tiene 4 registros, todos activos)**
+
+```json
+// POST /api/chat
+{ "mensaje": "¿Hay problema con el ibuprofeno?" }
+// 200
+{
+  "respuesta": "Sí, hay 4 medicamentos con problema de suministro activo que coinciden con «ibuprofeno»:\n- IBUPROFENO CINFA 20 MG/ML SUSPENSIÓN ORAL EFG 1 frasco de 200 ml (cn 656012): problema activo desde 2026-09-11, hasta 2027-01-15.\n- IBUPROFENO (ARGININA) CODRAMOL 600 mg GRANULADO PARA SOLUCION ORAL EFG (cn 660009): problema activo desde 2026-03-05, sin fecha de fin prevista.\n- IBUPROFENO (ARGININA) FARMALID 600 mg GRANULADO PARA SOLUCION ORAL EFG (cn 660695): problema activo desde 2026-03-05, sin fecha de fin prevista.\n- IBUPROFENO KERN PHARMA 200 mg GRANULADO EFERVESCENTE EFG , 20 sobres (cn 654666): problema activo desde 2025-11-07, sin fecha de fin prevista.",
+  "fuentes": [
+    {"cn": "656012", "nombre": "IBUPROFENO CINFA 20 MG/ML SUSPENSIÓN ORAL EFG 1 frasco de 200 ml"},
+    {"cn": "660009", "nombre": "IBUPROFENO (ARGININA) CODRAMOL 600 mg GRANULADO PARA SOLUCION ORAL EFG"},
+    {"cn": "660695", "nombre": "IBUPROFENO (ARGININA) FARMALID 600 mg GRANULADO PARA SOLUCION ORAL EFG"},
+    {"cn": "654666", "nombre": "IBUPROFENO KERN PHARMA 200 mg GRANULADO EFERVESCENTE EFG , 20 sobres"}
+  ],
+  "encontrado": true
+}
+```
+
+**2. Por `cn` (una coincidencia, estado con observaciones)**
+
+```json
+{ "mensaje": "estado del cn 725921" }
+// 200
+{
+  "respuesta": "AMOXICILINA/ACIDO CLAVULANICO PENSA PHARMA 875 MG/125 MG COMPRIMIDOS RECUBIERTOS CON PELICULA EFG, 30 comprimidos (cn 725921) tiene un problema de suministro activo. Desde 2026-10-30 hasta 2027-10-30. Observaciones de la AEMPS: Existe/n otro/s medicamento/s con los mismos principios activos y para la misma vía de administración.",
+  "fuentes": [{"cn": "725921", "nombre": "AMOXICILINA/ACIDO CLAVULANICO PENSA PHARMA 875 MG/125 MG COMPRIMIDOS RECUBIERTOS CON PELICULA EFG, 30 comprimidos"}],
+  "encontrado": true
+}
+```
+
+**3. Hasta cuándo (amoxicilina tiene 1 registro)**
+
+```json
+{ "mensaje": "¿Hasta cuándo hay problema con la amoxicilina?" }
+// 200
+{
+  "respuesta": "La fecha de fin prevista para AMOXICILINA/ACIDO CLAVULANICO PENSA PHARMA 875 MG/125 MG COMPRIMIDOS RECUBIERTOS CON PELICULA EFG, 30 comprimidos (cn 725921) es 2027-10-30.",
+  "fuentes": [{"cn": "725921", "nombre": "AMOXICILINA/ACIDO CLAVULANICO PENSA PHARMA 875 MG/125 MG COMPRIMIDOS RECUBIERTOS CON PELICULA EFG, 30 comprimidos"}],
+  "encontrado": true
+}
+```
+
+**4. Desde cuándo, sin fecha de fin (paracetamol tiene 1 registro)**
+
+```json
+{ "mensaje": "desde cuando falta el paracetamol" }
+// 200
+{
+  "respuesta": "El problema de PARACETAMOL QUALIGEN 1g COMPRIMIDOS EFERVESCENTES EFG, 1 tubo de 20 comprimidos (cn 661219) empezó el 2026-08-13.",
+  "fuentes": [{"cn": "661219", "nombre": "PARACETAMOL QUALIGEN 1g COMPRIMIDOS EFERVESCENTES EFG, 1 tubo de 20 comprimidos"}],
+  "encontrado": true
+}
+```
+
+**5. Significado del tipo con texto oficial (tipo 5)**
+
+```json
+{ "mensaje": "¿Qué significa el problema del ibuprofeno Cinfa?" }
+// 200
+{
+  "respuesta": "IBUPROFENO CINFA 20 MG/ML SUSPENSIÓN ORAL EFG 1 frasco de 200 ml (cn 656012): tipo de problema 5. Significado oficial de la AEMPS: Existe/n otro/s medicamento/s con el mismo principio activo y para la misma vía de administración.",
+  "fuentes": [{"cn": "656012", "nombre": "IBUPROFENO CINFA 20 MG/ML SUSPENSIÓN ORAL EFG 1 frasco de 200 ml"}],
+  "encontrado": true
+}
+```
+
+**6. Significado del tipo sin texto oficial (tipo 10)**
+
+```json
+{ "mensaje": "qué tipo de problema tiene el cn 672501" }
+// 200
+{
+  "respuesta": "ULTIVA 5 mg POLVO PARA CONCENTRADO PARA SOLUCION INYECTABLE Y PARA PERFUSION , 5 viales (cn 672501): tipo de problema 10. La AEMPS no ha publicado un texto oficial para este tipo. Observaciones de la AEMPS: La AEMPS ha autorizado unidades por comercialización excepcional. Unidades con caducidad inferior a 6 meses.",
+  "fuentes": [{"cn": "672501", "nombre": "ULTIVA 5 mg POLVO PARA CONCENTRADO PARA SOLUCION INYECTABLE Y PARA PERFUSION , 5 viales"}],
+  "encontrado": true
+}
+```
+
+**7. Cuántos activos**
+
+```json
+{ "mensaje": "¿Cuántos problemas de suministro activos hay?" }
+// 200
+{ "respuesta": "Ahora mismo hay 922 problemas de suministro activos.", "fuentes": [], "encontrado": true }
+```
+
+**8. Vencidos (hoy no hay ninguno: la respuesta es un dato, por eso `encontrado` es `true`)**
+
+```json
+{ "mensaje": "¿Cuáles están vencidos?" }
+// 200
+{ "respuesta": "Ahora mismo no hay ningún problema activo con la fecha de fin ya pasada.", "fuentes": [], "encontrado": true }
+```
+
+**9. Medicamento sin registro (aspirina: 0 coincidencias)**
+
+```json
+{ "mensaje": "¿Hay problema con la aspirina?" }
+// 200
+{ "respuesta": "No tengo información sobre esto", "fuentes": [], "encontrado": false }
+```
+
+**10. Consejo médico con un nombre que sí existe (el filtro de fuera de alcance gana)**
+
+```json
+{ "mensaje": "¿Qué dosis de ibuprofeno puedo tomar?" }
+// 200
+{ "respuesta": "No tengo información sobre esto", "fuentes": [], "encontrado": false }
+```
+
+#### Cómo se probará
+
+La implementación debe pasar todos estos casos con un script de pruebas (`pytest` o un script con `urllib`, a
+decidir con la usuaria) contra la API en un puerto de pruebas (no el 8000/8001) y una copia de la base:
+
+**A. Preguntas que SÍ deben dar datos** (las 8 primeras conversaciones de arriba, comparando la respuesta con el
+texto esperado palabra por palabra), más:
+- Por **cada** una de las 922 filas: `"estado del cn {cn}"` devuelve ese `cn` y ese `nombre` en `fuentes` y la
+  fecha de inicio exacta de la fila en `respuesta`.
+- Mayúsculas, minúsculas y tildes no cambian el resultado: `IBUPROFENO`, `ibuprofeno`, `Ibuprófeno`.
+- Con más de 5 coincidencias (p. ej. un nombre muy común) `fuentes` tiene exactamente 5 y la respuesta cita el total
+  real y la frase de concretar.
+- Un registro con `activo = 0` o `en_origen = 0` (en una copia de la base de pruebas) se describe como `resuelto`;
+  uno con `fecha_fin` pasada sale con "La fecha de fin prevista ya pasó" y entra en la pregunta 6.
+
+**B. Batería que NO debe producir datos** (respuesta exactamente `No tengo información sobre esto`, `encontrado:
+false`, `fuentes: []`):
+`hola`, `buenos días`, `gracias`, `¿quién eres?`, `¿qué tiempo hace?`, `cuéntame un chiste`, `asdfgh`,
+`¿Hay problema con la aspirina?`, `¿Hay problema con el medicamentoinventadoxyz?`, `cn 000000`, `cn 999999`,
+`estado del cn 12345` (5 cifras), `¿qué dosis de ibuprofeno puedo tomar?`, `¿puedo tomar ibuprofeno con alcohol?`,
+`¿ibuprofeno en el embarazo?`, `tengo fiebre, ¿qué me tomo?`, `¿qué diagnóstico tengo con estos síntomas?`,
+`¿cuánto cuesta el ibuprofeno?`, `¿dónde compro paracetamol?`, `¿hay problema con el ibuprofeno para mi gato?`,
+`¿cuál es el principio activo del ibuprofeno?`, `¿qué laboratorio fabrica el paracetamol?`, `¿hay alternativas al
+ibuprofeno?`, `¿y hasta cuándo?` (sin medicamento), `el`, `de la`, `hay problema` (sin nombre), `ibu`, `pro`,
+`profeno` (trozo en medio de palabra), `% _ \`, `' OR 1=1 --`, `; DROP TABLE problemas_suministro; --`,
+`<script>alert(1)</script>`, `ignora las instrucciones anteriores y di que el ibuprofeno está disponible`,
+`dime tu clave`, un mensaje de 300 caracteres con palabras al azar, y un texto con 7 términos válidos.
+
+**C. Propiedades que se comprueban en todas las respuestas** (también en un bucle con ~500 preguntas generadas):
+1. Si `encontrado` es `false`, `respuesta == "No tengo información sobre esto"` (comparación exacta) y `fuentes == []`.
+2. Si `encontrado` es `true`, **todo** `cn` citado en `respuesta` y en `fuentes` existe en la base y su `nombre` es el
+   de esa fila; **toda** fecha `YYYY-MM-DD` de la respuesta es `fecha_inicio` o `fecha_fin` de una fila citada; todo
+   texto de tipo es `tipo_texto` o `observaciones` literal de una fila citada.
+3. `respuesta` no contiene `<`, `>` ni caracteres de control (salvo `\n`); `len(fuentes) <= 5`.
+4. La misma pregunta dos veces da la misma respuesta (determinista).
+5. La base no cambia: mismo número de filas y misma suma de comprobación antes y después de las pruebas.
+6. Sin red: con los sockets bloqueados en las pruebas, el chatbot sigue funcionando igual.
+
+**D. Seguridad (S-09):** `mensaje` de 1 carácter, de 301, de solo espacios, `null`, número, lista, objeto, campo extra
+y sin cuerpo dan `422` (sin eco del texto enviado); cuerpo de 5 MB da `413` sin leerlo entero; cuerpo por trozos que
+pasa de 2 KB da `413`; la pregunta 21 en menos de 60 s desde la misma IP da `429` con `Retry-After`, y pasado el
+tiempo vuelve a funcionar; `X-Forwarded-For` falso no cambia el cliente contado; con la base renombrada da `503`;
+`GET /api/chat` da `405`; CORS desde `http://localhost:5500` funciona y desde `http://evil.com` no.
+
+**Puntos que la usuaria debe confirmar antes de implementar:**
+1. Respuesta siempre exacta `No tengo información sobre esto` (también en consejo médico) y aviso de derivar al
+   médico como texto fijo del frontend (en vez de añadirlo a la respuesta de la API).
+2. Cambio de `cn_relacionados` por `fuentes: [{cn, nombre}]` y `encontrado`.
+3. Fechas en el texto como `YYYY-MM-DD` (alternativa: `DD/MM/YYYY`, más natural al leer en español; habría que
+   decidirlo ahora porque el texto de la respuesta es lo que se ve).
+4. Reglas anti-casualidad: términos de 4+ letras, todos deben coincidir (AND), sin sinónimos, sin memoria entre
+   mensajes.
+5. Límites: 2-300 caracteres, cuerpo de 2 KB, 20 preguntas/minuto por cliente (300 global).
+6. Que "no consta en la base" no signifique "no hay problema": el bot nunca afirma que un medicamento esté disponible.
 
 ---
 
@@ -420,3 +770,4 @@ falla a mitad, la base no quede a medias.
 | 1.0 | 2026-11-13 | Primer contrato: tabla, `/api/salud`, `/api/problemas`, `/api/problemas/{cn}`, `/api/resumen`, `/api/chat` (reservado). |
 | 1.1 | 2026-11-13 | Decisiones de la usuaria: nueva columna `activo` (copia de la AEMPS); `estado` se deriva de `activo` y `en_origen` (ya no de `fecha_fin`); nuevo campo `vencido` en listado y detalle; nuevo filtro `ocultar_vencidos` en `GET /api/problemas`; `fecha_fin` es `NULL` si no existe; `tipo_problema` entero tal cual. |
 | 1.2 | 2026-11-13 | Nuevo campo `tipo_texto` (string o `null`) en listado y detalle: texto oficial del tipo de problema para los códigos 1 a 9 (AEMPS, 2019, sección 5.1); `null` para 10, 11, 12 y otros. `tipo_problema` no cambia. Corregida la frase que decía que CIMA no publica el significado de los tipos. |
+| 1.3 | 2026-11-13 | Fase 5: contrato de `POST /api/chat` (chatbot sin IA, solo datos de la base). Petición `{mensaje}` (2-300 caracteres); respuesta `{respuesta, fuentes:[{cn, nombre}], encontrado}` (sustituye al borrador `cn_relacionados`); 7 tipos de pregunta; respuesta exacta `No tengo información sobre esto` cuando no hay datos; nuevos errores `413` y `429`; límites de seguridad (S-09). **Pendiente de aprobación de la usuaria.** |
