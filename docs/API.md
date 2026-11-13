@@ -523,6 +523,7 @@ API sigue saliendo de la base.
 | Orden de comprobaciones | 1) tasa, 2) tamaño del cuerpo, 3) validación de `mensaje`, 4) lógica | Las peticiones malformadas también cuentan para el límite de tasa. Las rechazadas con `429` **no** se cuentan (si no, un cliente bloqueado no se desbloquearía nunca). `Retry-After` son los segundos que faltan para que salga de la ventana la petición más antigua (mínimo 1). Las respuestas `413` y `429` llevan también las cabeceras CORS y de seguridad. |
 | No reflejar el mensaje | Los errores no incluyen el texto enviado | Igual que el resto de la API (`422` sin `input`/`ctx`; `413`, `429`, `503` y `500` con `detail` fijo). |
 | Sin registrar las preguntas | El texto de `mensaje` no aparece en **ningún** log | uvicorn registra la línea de petición (`POST /api/chat HTTP/1.1`) pero el mensaje viaja en el **cuerpo**, no en la URL, así que no sale. Ningún manejador de errores (`422`, `500`, `503`) vuelca el cuerpo ni la excepción. Cuando uvicorn registra una excepción no controlada de esta ruta, un filtro de logs sustituye el *traceback* por el nombre del tipo de excepción (el texto de una excepción podría contener datos de la pregunta). Se comprueba en las pruebas (bloque D) leyendo los logs reales de uvicorn en nivel `debug`. |
+| uvicorn y `X-Forwarded-For` | Aviso de despliegue | uvicorn, por defecto (`--proxy-headers`), ya hace caso a `X-Forwarded-For` cuando la conexión llega desde `127.0.0.1` (un proxy local). Un cliente remoto que conecta directo nunca es `127.0.0.1`, así que no puede falsearlo. Si la API se expone sin proxy conviene arrancar con `--no-proxy-headers`; si hay un proxy en otra máquina, `TRUST_PROXY=1` (o `--forwarded-allow-ips`). |
 | Texto sin HTML | `respuesta` nunca contiene HTML | Los únicos textos externos son los términos normalizados (solo letras/números/espacios) y campos de la base. Los de la base ya se validan al importar, y además la función que arma la respuesta elimina `<`, `>` y caracteres de control (cinturón y tirantes). El frontend lo pinta con `textContent`, nunca con `innerHTML`. |
 | SQL | Solo parámetros `?` | Como el resto de la API. El bot **solo hace `SELECT`**: no escribe nunca en la base (la conexión se abre en modo solo lectura, `file:...?mode=ro`). |
 | Sin red | El módulo del chatbot no importa nada que haga llamadas externas | No hay `requests`/`httpx` en su código; se comprueba en las pruebas bloqueando los sockets. |
@@ -551,11 +552,11 @@ Comprobadas con `sqlite3` sobre `backend/aemps.db`. `\n` es un salto de línea.
 { "mensaje": "¿Hay problema con el ibuprofeno?" }
 // 200
 {
-  "respuesta": "Sí, hay 4 medicamentos con problema de suministro activo que coinciden con «ibuprofeno»:\n- IBUPROFENO CINFA 20 MG/ML SUSPENSIÓN ORAL EFG 1 frasco de 200 ml (cn 656012): problema activo desde 11/09/2026, hasta 15/01/2027.\n- IBUPROFENO (ARGININA) CODRAMOL 600 mg GRANULADO PARA SOLUCION ORAL EFG (cn 660009): problema activo desde 05/03/2026, sin fecha de fin prevista.\n- IBUPROFENO (ARGININA) FARMALID 600 mg GRANULADO PARA SOLUCION ORAL EFG (cn 660695): problema activo desde 05/03/2026, sin fecha de fin prevista.\n- IBUPROFENO KERN PHARMA 200 mg GRANULADO EFERVESCENTE EFG , 20 sobres (cn 654666): problema activo desde 07/11/2025, sin fecha de fin prevista.",
+  "respuesta": "Sí, hay 4 medicamentos con problema de suministro activo que coinciden con «ibuprofeno»:\n- IBUPROFENO CINFA 20 MG/ML SUSPENSIÓN ORAL EFG 1 frasco de 200 ml (cn 656012): problema activo desde 11/09/2026, hasta 15/01/2027.\n- IBUPROFENO (ARGININA) CODRAMOL 600 mg GRANULADO PARA SOLUCION ORAL EFG , 40 sobres (cn 660009): problema activo desde 05/03/2026, sin fecha de fin prevista.\n- IBUPROFENO (ARGININA) FARMALID 600 mg GRANULADO PARA SOLUCION ORAL EFG , 40 sobres (cn 660695): problema activo desde 05/03/2026, sin fecha de fin prevista.\n- IBUPROFENO KERN PHARMA 200 mg GRANULADO EFERVESCENTE EFG , 20 sobres (cn 654666): problema activo desde 07/11/2025, sin fecha de fin prevista.",
   "fuentes": [
     {"cn": "656012", "nombre": "IBUPROFENO CINFA 20 MG/ML SUSPENSIÓN ORAL EFG 1 frasco de 200 ml"},
-    {"cn": "660009", "nombre": "IBUPROFENO (ARGININA) CODRAMOL 600 mg GRANULADO PARA SOLUCION ORAL EFG"},
-    {"cn": "660695", "nombre": "IBUPROFENO (ARGININA) FARMALID 600 mg GRANULADO PARA SOLUCION ORAL EFG"},
+    {"cn": "660009", "nombre": "IBUPROFENO (ARGININA) CODRAMOL 600 mg GRANULADO PARA SOLUCION ORAL EFG , 40 sobres"},
+    {"cn": "660695", "nombre": "IBUPROFENO (ARGININA) FARMALID 600 mg GRANULADO PARA SOLUCION ORAL EFG , 40 sobres"},
     {"cn": "654666", "nombre": "IBUPROFENO KERN PHARMA 200 mg GRANULADO EFERVESCENTE EFG , 20 sobres"}
   ],
   "encontrado": true
@@ -727,10 +728,11 @@ Casos que el texto anterior dejaba abiertos. Todos van en la dirección segura (
 - **`cuántos` + `vencidos`**: manda el tipo 6 (que ya da el total de vencidos); el tipo 2 solo se activa si no hay
   palabras de vencidos. Tipos 2 y 6 con palabras sobrantes de nombre: el tipo 2 las usa como filtro (mismas reglas);
   el tipo 6, que no usa medicamento, responde la frase exacta.
+- **Tipos 2 y 6 con `cn`**: frase exacta (el `cn` solo se usa en los tipos 1, 3, 4 y 5).
 - **Singular**: "Ahora mismo hay 1 problema de suministro activo." (con 1) y "... hay 0 problemas ..." (con 0).
 - **Registros `resuelto`**: se describen con la misma plantilla (`problema resuelto desde ...`); si **todos** los que
   coinciden están resueltos, la respuesta empieza por "No consta ningún problema activo" y dice cuántos constan como
-  resueltos. Con coincidencias mixtas, la cabecera cuenta `A activos y R resueltos`.
+  resueltos. Con coincidencias mixtas, la cabecera cuenta `(A activos y R resuelto/s)`.
 - **Límite de la regla de "comienzo de palabra"**: las palabras se separan solo por espacios, como en `nombre_busqueda`.
   Una palabra que va justo detrás de un signo (`amoxicilina/acido`, `(arginina)`) no se encuentra por su comienzo
   (108 de los 922 nombres actuales tienen alguna). Da la frase exacta, nunca un dato inventado.
