@@ -49,7 +49,22 @@ const EJEMPLOS_ASISTENTE = [
 // Dentro de la burbuja "No tengo información sobre esto" solo se sugieren los dos primeros
 const EJEMPLOS_SIN_INFO = EJEMPLOS_ASISTENTE.slice(0, 2);
 
+// Tiempos de espera (DISENO.md 8.3.6): a los 8 s se avisa de que tarda; a los 20 s se corta
+const UMBRAL_LENTO_MS = 8000;
+const LIMITE_ESPERA_MS = 20000;
+
+const FUENTES_VISIBLES = 5;     // tarjetas de fuentes a la vista; el resto, tras un botón
+const ESPERA_429_POR_DEFECTO = 5; // segundos, si la API no deja leer Retry-After
+
 const TEXTO_SIN_INFO_AYUDA = "Solo puedo responder con los datos de problemas de suministro que tengo cargados. Puede preguntarme, por ejemplo:";
+
+// Cajas del sistema (DISENO.md 8.3.6). La palabra "Error:" / "Aviso:" la añade crearMensaje().
+const TEXTO_ESPERANDO = "Buscando en la base de datos...";
+const TEXTO_TARDANDO = "Esto está tardando más de lo habitual...";
+const TEXTO_ERROR_RED_CHAT = "no hemos podido enviar su pregunta. Compruebe su conexión a internet e inténtelo de nuevo.";
+const TEXTO_ERROR_503_CHAT = "el asistente no tiene datos disponibles ahora mismo. Vuelva a intentarlo más tarde.";
+const TEXTO_AVISO_429_CHAT = "ha hecho muchas preguntas seguidas. Espere unos segundos y vuelva a intentarlo.";
+const TEXTO_ERROR_422_CHAT = "no hemos podido entender su pregunta. Pruebe a escribirla de otra forma.";
 
 // Errores del campo (DISENO.md 8.3.7)
 const ERROR_VACIO = "Error: escriba su pregunta.";
@@ -235,9 +250,87 @@ function crearBurbuja(entrada) {
     el("span", { text: esUsuario ? "Usted" : "Asistente" }),
   ]));
 
-  // El texto tal cual: la respuesta de la API no se reescribe ni se retoca
-  burbuja.append(el("p", { class: "mensaje-chat__texto", text: entrada.texto }));
+  if (!esUsuario && entrada.encontrado === false) {
+    // "No tengo información sobre esto": mensaje NORMAL del asistente (sin rojo, sin "Error",
+    // sin role="alert"), con icono "i". Se muestra la `respuesta` de la API tal cual.
+    burbuja.append(el("p", { class: "mensaje-chat__sin-info" }, [
+      el("span", { class: "icono-i", "aria-hidden": "true", text: "i" }),
+      el("span", { text: entrada.texto }),
+    ]));
+    // Orientación: texto FIJO de la interfaz (no viene de la API) y sugerencias clicables
+    burbuja.append(el("p", { class: "mensaje-chat__ayuda", text: TEXTO_SIN_INFO_AYUDA }));
+    const sugerencias = el("ul", { class: "ejemplos__lista ejemplos__lista--chat", "aria-label": "Preguntas de ejemplo" });
+    pintarEjemplos(sugerencias, EJEMPLOS_SIN_INFO);
+    burbuja.append(sugerencias);
+  } else {
+    // El texto tal cual: la respuesta de la API no se reescribe ni se retoca
+    burbuja.append(el("p", { class: "mensaje-chat__texto", text: entrada.texto }));
+  }
+
+  if (!esUsuario && Array.isArray(entrada.fuentes)) {
+    const fuentes = crearFuentes(entrada.fuentes);
+    if (fuentes) burbuja.append(fuentes);
+  }
   return burbuja;
+}
+
+/** Tarjeta de una fuente: nombre, código nacional y "Ver detalle". Solo lo que da el contrato (cn y nombre). */
+function crearTarjetaFuente(fuente) {
+  const cn = String(fuente.cn);
+  const tarjeta = el("li", { class: "fuente-tarjeta" });
+  tarjeta.append(el("p", { class: "fuente-tarjeta__nombre", text: fuente.nombre }));
+  tarjeta.append(el("p", { class: "fuente-tarjeta__cn" }, ["Código nacional: ", el("span", { class: "cn", text: cn })]));
+  // El enlace se construye con el cn CODIFICADO; nunca con una dirección sacada de la respuesta.
+  // "?desde=asistente" hace que el detalle diga "Volver al asistente".
+  tarjeta.append(el("a", {
+    class: "fuente-tarjeta__enlace",
+    href: `#/problema/${encodeURIComponent(cn)}?desde=asistente`,
+  }, [
+    "Ver detalle",
+    el("span", { class: "solo-lector", text: ` de ${fuente.nombre}` }), // el lector anuncia "Ver detalle de NOMBRE"
+    el("span", { "aria-hidden": "true", text: " >" }),
+  ]));
+  return tarjeta;
+}
+
+/**
+ * Sección "Fuentes": las 5 primeras y, si hay más, un botón "Ver las N restantes".
+ * Se ignoran las entradas que no tengan cn y nombre (la API manda como máximo 5).
+ * Devuelve null si no hay fuentes (así no sale un rótulo "Fuentes" vacío).
+ */
+function crearFuentes(lista) {
+  const validas = lista.filter((f) => f && typeof f === "object" &&
+    (typeof f.cn === "string" || typeof f.cn === "number") && String(f.cn) !== "" &&
+    typeof f.nombre === "string");
+  if (validas.length === 0) return null;
+
+  const seccion = el("div", { class: "fuentes" });
+  seccion.append(el("p", { class: "fuentes__titulo", text: "Fuentes" }));
+  const ul = el("ul", { class: "fuentes__lista" });
+  const ocultas = [];
+  validas.forEach((fuente, i) => {
+    const tarjeta = crearTarjetaFuente(fuente);
+    if (i >= FUENTES_VISIBLES) {
+      tarjeta.hidden = true;
+      ocultas.push(tarjeta);
+    }
+    ul.append(tarjeta);
+  });
+  seccion.append(ul);
+
+  if (ocultas.length > 0) {
+    const restantes = ocultas.length;
+    const boton = el("button", { type: "button", class: "boton boton--secundario boton--mas-fuentes",
+      text: `Ver las ${restantes} restantes` });
+    boton.addEventListener("click", () => {
+      for (const tarjeta of ocultas) tarjeta.hidden = false;
+      boton.remove();
+      // El foco va al primer enlace nuevo (el botón desaparece)
+      ocultas[0].querySelector("a").focus();
+    });
+    seccion.append(boton);
+  }
+  return seccion;
 }
 
 /** Añade un mensaje al historial (memoria) y a la pantalla. Devuelve su <li>. */
@@ -266,7 +359,7 @@ function limpiarZonaSistema() {
 
 /** Burbuja provisional con círculo y texto. role="status": se anuncia una vez y se retira. */
 function mostrarPendiente() {
-  const texto = el("span", { text: "Buscando en la base de datos..." });
+  const texto = el("span", { text: TEXTO_ESPERANDO });
   domChat.zonaSistema.append(el("div", { class: "mensaje-chat mensaje-chat--asistente mensaje-chat--pendiente", role: "status" }, [
     el("span", { class: "cargando__giro", "aria-hidden": "true" }),
     texto,
@@ -386,14 +479,29 @@ function enviarPregunta(texto, origenEjemplo) {
   lanzarPeticion(texto);
 }
 
-/** Hace la petición, con su "Buscando...", y pinta la respuesta o el error. */
-async function lanzarPeticion(texto) {
+/** Para los dos relojes (aviso de lentitud y corte) de una petición. */
+function pararRelojes(envio) {
+  clearTimeout(envio.relojLento);
+  clearTimeout(envio.relojLimite);
+}
+
+/**
+ * Hace la petición, con su "Buscando...", y pinta la respuesta o el error.
+ * `mantenerCaja` = reintento: la caja de error sigue en su sitio (con el foco en su
+ * botón) hasta que llegue el resultado, y la sustituye.
+ */
+async function lanzarPeticion(texto, mantenerCaja = false) {
   const controlador = new AbortController();
-  const envio = { controlador };
+  const envio = { controlador, porTiempo: false };
   envioActual = envio;
 
   marcarEnviando(true);
-  mostrarPendiente();
+  if (!mantenerCaja) limpiarZonaSistema();
+  const textoPendiente = mostrarPendiente();
+
+  // A los 8 s se avisa de que tarda; a los 20 s se corta y se trata como error de red
+  envio.relojLento = setTimeout(() => { textoPendiente.textContent = TEXTO_TARDANDO; }, UMBRAL_LENTO_MS);
+  envio.relojLimite = setTimeout(() => { envio.porTiempo = true; controlador.abort(); }, LIMITE_ESPERA_MS);
 
   let resultado;
   try {
@@ -401,6 +509,7 @@ async function lanzarPeticion(texto) {
   } catch (fallo) {
     resultado = { fallo };
   }
+  pararRelojes(envio);
 
   // Si mientras tanto se borró la conversación, esta respuesta ya no interesa
   if (envioActual !== envio) return;
@@ -415,26 +524,101 @@ async function lanzarPeticion(texto) {
       fuentes: resultado.datos.fuentes,
       encontrado: resultado.datos.encontrado,
     });
-    if (teniaFoco) domChat.campo.focus();
+    if (teniaFoco) domChat.campo.focus(); // el botón "Intentar de nuevo" ya no existe
     irAlPrincipioDe(burbuja);
   } else {
-    mostrarErrorSistema(resultado.fallo, teniaFoco);
+    // El corte por tiempo llega como AbortError: se trata como error de red
+    const fallo = resultado.fallo instanceof ErrorChat ? resultado.fallo : new ErrorChat("red");
+    mostrarErrorSistema(fallo, texto, teniaFoco);
   }
 }
 
-/** Caja de error del sistema (no es una burbuja del asistente). Paso siguiente: todos los tipos. */
-function mostrarErrorSistema(fallo, teniaFoco) {
-  const caja = crearMensaje("error",
-    "no hemos podido enviar su pregunta. Compruebe su conexión a internet e inténtelo de nuevo.");
+/** Caja del sistema: igual que crearMensaje() pero SIEMPRE role="alert" (también el aviso del 429). */
+function crearCajaSistema(tipo, texto, botones) {
+  const caja = crearMensaje(tipo, texto, botones);
   caja.setAttribute("role", "alert");
+  return caja;
+}
+
+/** "Intentar de nuevo": reenvía la MISMA pregunta (sin repetir la burbuja de la persona). */
+function reintentar(boton) {
+  if (envioActual) return;
+  boton.textContent = "Enviando...";
+  boton.setAttribute("aria-disabled", "true"); // aria-disabled: el foco se queda en el botón
+  lanzarPeticion(ultimaPregunta, true);
+}
+
+/**
+ * Caja de error del sistema (no es una burbuja del asistente: el asistente solo habla con datos).
+ *   red (sin respuesta, 500, tiempo agotado...): error + "Intentar de nuevo"
+ *   sin-datos (503): error SIN reintento (volver a probar al instante no sirve)
+ *   limite (429): AVISO + "Intentar de nuevo" que espera el Retry-After
+ *   rechazada (422/413 inesperado): error sin reintento; el texto vuelve al campo
+ * El foco no se mueve, salvo que estuviera en un botón que ha desaparecido.
+ */
+function mostrarErrorSistema(fallo, texto, teniaFoco) {
+  let caja;
+  if (fallo.tipo === "sin-datos") {
+    caja = crearCajaSistema("error", TEXTO_ERROR_503_CHAT);
+  } else if (fallo.tipo === "rechazada") {
+    caja = crearCajaSistema("error", TEXTO_ERROR_422_CHAT);
+    // La pregunta se devuelve al campo para poder corregirla (si la persona no ha escrito otra cosa)
+    if (domChat.campo.value.trim() === "") {
+      domChat.campo.value = texto;
+      actualizarContador();
+    }
+  } else if (fallo.tipo === "limite") {
+    caja = crearCaja429(fallo.segundos);
+  } else {
+    caja = crearCajaSistema("error", TEXTO_ERROR_RED_CHAT,
+      [{ texto: "Intentar de nuevo", clase: "boton--primario", alPulsar: (e) => reintentar(e.currentTarget) }]);
+  }
   domChat.zonaSistema.append(caja);
-  if (teniaFoco) domChat.campo.focus();
+
+  if (teniaFoco) (caja.querySelector("button") || domChat.campo).focus();
+}
+
+/**
+ * 429: aviso con calma. Si la API manda Retry-After se dice ("unos N segundos") y el botón
+ * "Intentar de nuevo" espera ese tiempo; si se pulsa antes, se explica por qué no actúa.
+ * "Enviar" NO se bloquea (DISENO.md 8.3.6).
+ */
+function crearCaja429(segundos) {
+  const espera = segundos || ESPERA_429_POR_DEFECTO;
+  const hasta = Date.now() + espera * 1000;
+  const texto = segundos
+    ? `${TEXTO_AVISO_429_CHAT} Podrá intentarlo de nuevo en unos ${segundos} segundos.`
+    : TEXTO_AVISO_429_CHAT;
+
+  let caja;
+  let nota = null;
+  const alPulsar = (evento) => {
+    const boton = evento.currentTarget;
+    if (Date.now() < hasta) {
+      // Todavía no: se dice, en vez de dejar un botón que no hace nada
+      if (!nota) {
+        nota = el("p", { class: "mensaje__nota", text: "Todavía no: espere unos segundos más y pulse de nuevo." });
+        caja.insertBefore(nota, caja.querySelector(".mensaje__botones"));
+      }
+      return;
+    }
+    reintentar(boton);
+  };
+  caja = crearCajaSistema("aviso", texto, [{ texto: "Intentar de nuevo", clase: "boton--primario", alPulsar }]);
+  const boton = caja.querySelector("button");
+  boton.setAttribute("aria-disabled", "true");
+  setTimeout(() => {
+    boton.removeAttribute("aria-disabled");
+    if (nota) nota.remove();
+  }, espera * 1000);
+  return caja;
 }
 
 /* ---- Borrar la conversación ---- */
 
 function borrarConversacion() {
   if (envioActual) {            // se corta la petición en curso y se ignora su respuesta
+    pararRelojes(envioActual);
     envioActual.controlador.abort();
     envioActual = null;
     marcarEnviando(false);
