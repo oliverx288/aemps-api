@@ -22,6 +22,7 @@ Solo usa la libreria estandar de Python (no hace falta instalar nada).
 """
 
 import json
+import re
 import sqlite3
 import ssl
 import sys
@@ -35,6 +36,12 @@ URL = "https://cima.aemps.es/cima/rest/psuministro"
 # La base de datos vive junto a este script: backend/aemps.db
 RUTA_DB = Path(__file__).resolve().parent / "aemps.db"
 MADRID = ZoneInfo("Europe/Madrid")
+
+# Limites de seguridad: CIMA es una fuente externa y no nos fiamos ciegamente de ella.
+MAX_BYTES_RESPUESTA = 20 * 1024 * 1024  # una pagina (200 registros) pesa unos 100 KB
+MAX_PAGINAS = 500                       # hoy hay unas 5 paginas: esto corta bucles infinitos
+MAX_NOMBRE = 1000
+MAX_OBSERVACIONES = 20000
 
 # Esquema segun docs/API.md (seccion 2).
 ESQUEMA = """
@@ -107,7 +114,11 @@ def pedir_json(url):
     """Descarga una URL y devuelve el JSON ya convertido en diccionario."""
     peticion = urllib.request.Request(url, headers={"User-Agent": "aemps-importador"})
     with urllib.request.urlopen(peticion, timeout=30, context=contexto_ssl()) as respuesta:
-        return json.loads(respuesta.read().decode("utf-8"))
+        # Leemos como mucho MAX_BYTES_RESPUESTA + 1 bytes: si hay mas, la respuesta es sospechosa.
+        cuerpo = respuesta.read(MAX_BYTES_RESPUESTA + 1)
+        if len(cuerpo) > MAX_BYTES_RESPUESTA:
+            raise RuntimeError(f"La respuesta de CIMA supera {MAX_BYTES_RESPUESTA} bytes; se aborta")
+        return json.loads(cuerpo.decode("utf-8"))
 
 
 def descargar_todo():
@@ -118,6 +129,11 @@ def descargar_todo():
         datos = pedir_json(f"{URL}?pagina={pagina}")
         total = datos["totalFilas"]
         tamanio = datos["tamanioPagina"]
+        # Sin esto, un tamanioPagina de 0 (o texto) haria un bucle infinito de peticiones.
+        if not isinstance(total, int) or not isinstance(tamanio, int) or total < 0 or tamanio < 1:
+            raise RuntimeError(f"CIMA devolvio totalFilas={total!r} y tamanioPagina={tamanio!r}")
+        if pagina > MAX_PAGINAS:
+            raise RuntimeError(f"Mas de {MAX_PAGINAS} paginas: se aborta")
         for r in datos["resultados"]:
             registros[str(r["cn"])] = r
         print(f"  pagina {pagina}: {len(datos['resultados'])} registros")
@@ -133,6 +149,16 @@ def descargar_todo():
 def a_fila(r, ahora):
     """Convierte un registro de CIMA en los valores de nuestra tabla."""
     nombre = r["nombre"]
+    # Validacion basica de lo que llega de fuera (si algo no cuadra, se aborta sin tocar la base).
+    if not isinstance(nombre, str) or not nombre.strip() or len(nombre) > MAX_NOMBRE:
+        raise RuntimeError(f"nombre no valido en el registro cn={r.get('cn')!r}")
+    if not re.fullmatch(r"\d{1,15}", str(r["cn"])):
+        raise RuntimeError(f"cn no valido: {r['cn']!r}")
+    observ = r.get("observ") or ""
+    if not isinstance(observ, str) or len(observ) > MAX_OBSERVACIONES:
+        raise RuntimeError(f"observaciones no validas en el registro cn={r['cn']!r}")
+    if not 0 <= int(r["tipoProblemaSuministro"]) <= 1000:
+        raise RuntimeError(f"tipo de problema fuera de rango en cn={r['cn']!r}")
     return {
         "cn": str(r["cn"]),
         "nombre": nombre,
@@ -140,7 +166,7 @@ def a_fila(r, ahora):
         "tipo_problema": int(r["tipoProblemaSuministro"]),  # numero tal cual
         "fecha_inicio": ms_a_fecha(r["fini"]),
         "fecha_fin": ms_a_fecha(r.get("ffin")),  # None (NULL) si no existe
-        "observaciones": r.get("observ") or "",
+        "observaciones": observ,
         "activo": 1 if r.get("activo", True) else 0,  # tal cual viene de la AEMPS
         "actualizado_en": ahora,
     }
