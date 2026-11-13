@@ -192,12 +192,12 @@ Parámetros de query (todos opcionales):
 
 | Parámetro | Tipo | Por defecto | Descripción |
 |---|---|---|---|
-| `q` | texto | (vacío) | Busca en el nombre del medicamento **y** en el `cn`. Sin distinguir mayúsculas ni tildes. Mínimo 2 caracteres si se envía. Ej.: `q=ibuprofeno`, `q=677012`. |
+| `q` | texto | (vacío) | Busca en el nombre del medicamento **y** en el `cn`. Sin distinguir mayúsculas ni tildes. Entre 2 y 100 caracteres si se envía. Ej.: `q=ibuprofeno`, `q=677012`. |
 | `estado` | `activo` \| `resuelto` \| `todos` | `activo` | Filtra por estado (sección 5). |
 | `ocultar_vencidos` | booleano (`true` / `false`) | `false` | Si es `true`, oculta los registros con `vencido = true` (su `fecha_fin` ya pasó, hoy en `Europe/Madrid`). Por defecto no se oculta nada. Los registros sin `fecha_fin` nunca se ocultan. |
-| `tipo` | entero | (todos) | Filtra por `tipo_problema`. |
+| `tipo` | entero | (todos) | Filtra por `tipo_problema` (entero 0-1000). |
 | `orden` | `fecha_inicio_desc` \| `fecha_inicio_asc` \| `nombre` | `fecha_inicio_desc` | Orden de los resultados. Si hay empate se ordena por `cn` para que la paginación sea estable. |
-| `pagina` | entero >= 1 | `1` | Número de página (empieza en 1). |
+| `pagina` | entero 1-100000 | `1` | Número de página (empieza en 1). |
 | `tamanio` | entero 1-100 | `20` | Resultados por página. |
 
 Respuesta `200`:

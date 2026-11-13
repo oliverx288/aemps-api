@@ -160,12 +160,12 @@ def salud(con: sqlite3.Connection = Depends(get_db)):
 
 @app.get("/api/problemas")
 def listar(
-    q: Optional[str] = Query(None, min_length=2),
+    q: Optional[str] = Query(None, min_length=2, max_length=100),
     estado: Literal["activo", "resuelto", "todos"] = "activo",
-    tipo: Optional[int] = None,
+    tipo: Optional[int] = Query(None, ge=0, le=1000),
     ocultar_vencidos: bool = False,
     orden: Literal["fecha_inicio_desc", "fecha_inicio_asc", "nombre"] = "fecha_inicio_desc",
-    pagina: int = Query(1, ge=1),
+    pagina: int = Query(1, ge=1, le=100_000),
     tamanio: int = Query(20, ge=1, le=100),
     con: sqlite3.Connection = Depends(get_db),
 ):

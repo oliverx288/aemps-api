@@ -322,11 +322,11 @@ function leerEstadoListado() {
   const estado = consulta.get("estado");
   const orden = consulta.get("orden");
   return {
-    q: (consulta.get("q") || "").trim(),
+    q: (consulta.get("q") || "").trim().slice(0, 100), // la API acepta como máximo 100 caracteres
     estado: ESTADOS_VALIDOS.includes(estado) ? estado : "activo",
     ocultar: consulta.get("ocultar_vencidos") === "1",
     orden: ORDENES_VALIDOS.includes(orden) ? orden : ORDEN_POR_DEFECTO,
-    pagina: Number.isInteger(pagina) && pagina >= 1 ? pagina : 1,
+    pagina: Number.isInteger(pagina) && pagina >= 1 ? Math.min(pagina, 100000) : 1, // tope igual al de la API
     // "todos=1" = "ver el listado completo" aunque no haya texto de búsqueda
     todos: consulta.get("todos") === "1",
   };
