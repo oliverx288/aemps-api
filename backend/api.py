@@ -42,7 +42,17 @@ ORIGENES_POR_DEFECTO = (
     "http://localhost:8080,http://127.0.0.1:8080"
 )
 
-app = FastAPI(title="Problemas de suministro AEMPS", version="1.2")
+# /docs, /redoc y /openapi.json describen toda la API (y /docs carga scripts de un CDN).
+# En local son utiles; en un despliegue real ponlos a 0 en backend/.env: ENABLE_DOCS=0
+docs_activas = os.getenv("ENABLE_DOCS", "1").strip().lower() not in ("0", "false", "no", "off")
+
+app = FastAPI(
+    title="Problemas de suministro AEMPS",
+    version="1.2",
+    docs_url="/docs" if docs_activas else None,
+    redoc_url="/redoc" if docs_activas else None,
+    openapi_url="/openapi.json" if docs_activas else None,
+)
 
 # CORS: el navegador solo deja al frontend llamar a la API si el origen esta en la lista.
 def leer_origenes():
