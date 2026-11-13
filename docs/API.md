@@ -3,7 +3,7 @@
 Este documento es la **fuente de verdad** para el frontend y el backend. Si algo
 cambia en la API, se cambia primero aquí y se avisa.
 
-- Versión del contrato: **1.1** (aprobado por la usuaria; ver registro de cambios en la sección 7)
+- Versión del contrato: **1.2** (la 1.1 la aprobó la usuaria; la 1.2 añade solo `tipo_texto`; ver registro de cambios en la sección 7)
 - Base de la API: `http://localhost:8000` (desarrollo). Todas las rutas empiezan por `/api`.
 - Formato: JSON en UTF-8. Los nombres de los campos están en español y en `snake_case`.
 - La API **solo lee de nuestra base de datos SQLite** (`backend/aemps.db`). Nunca llama a CIMA
@@ -46,7 +46,7 @@ Datos que comprobamos al revisar las 5 páginas (922 registros, 13-nov-2026):
 | `fini` y `ffin` son **milisegundos desde 1970 (epoch)**, y corresponden a la medianoche hora de Madrid (p. ej. `1794438000000` = 2026-11-12 00:00 en Madrid) | Los convertimos a fecha `YYYY-MM-DD` en zona `Europe/Madrid`. Ver sección 4. |
 | `ffin` **falta** en 268 de 922 registros | Es opcional: significa "fecha de fin todavía no conocida". Se guarda como `NULL`. |
 | `activo` vale `true` en los 922 registros | Hoy la fuente solo lista problemas vigentes y un problema resuelto simplemente desaparece de la lista. Aun así **guardamos `activo` tal cual** (columna propia) y el estado se deriva de él y de `en_origen`; ver sección 5. |
-| `tipoProblemaSuministro` es un número (valores vistos: 1 a 7 y 9 a 12) | CIMA no publica aquí el significado de cada código. Lo guardamos tal cual como número (INTEGER) y **no inventamos nombres** para los tipos. El texto explicativo viene en `observ`. |
+| `tipoProblemaSuministro` es un número (valores vistos: 1 a 7 y 9 a 12) | La respuesta de CIMA solo trae el número, pero la AEMPS sí publica el significado de los códigos **1 a 9** (documento "CIMA REST API - PROBLEMAS DE SUMINISTRO", v1.01 del 04/09/2019, sección 5.1; ver sección 3, "Tipo de problema"). Los códigos **10, 11 y 12** aparecen en los datos pero **no tienen texto oficial**. En la base guardamos el número tal cual (INTEGER); el texto se calcula al responder (`tipo_texto`) y **no inventamos nombres** para los códigos sin texto oficial. El texto libre de cada caso viene en `observ`. |
 | `observ` está siempre presente (máx. 345 caracteres) | Texto libre para mostrar al usuario. |
 | `nombre` mezcla marca, forma farmacéutica y formato en un único texto | Lo guardamos entero. No intentamos separarlo. |
 
@@ -121,6 +121,33 @@ y el navegador bloquea por defecto las peticiones entre orígenes distintos. Por
 - No usamos `*` para que quede claro qué orígenes se aceptan; si el frontend se sirve desde otro puerto, se
   añade a `CORS_ORIGINS`.
 
+### Tipo de problema: `tipo_problema` y `tipo_texto`
+
+- `tipo_problema` es el número de CIMA, tal cual (no cambia).
+- `tipo_texto` es el significado **oficial** de ese número, o `null` si no hay texto oficial.
+  Se calcula en la API al responder (no está en la base de datos).
+- Fuente: AEMPS, "CIMA REST API - PROBLEMAS DE SUMINISTRO", versión 1.01 (04/09/2019), sección 5.1
+  "Tablas maestras - Tipo de problema de suministro":
+  <https://www.aemps.gob.es/informa/notasInformativas/medicamentosUsoHumano/problemasSuministro/2019/docs/CIMA-problemas-suministro.pdf>
+- **Limitaciones:** la fuente es de 2019 (7 años) y debe revisarse si la AEMPS publica una tabla nueva. Los códigos
+  **10, 11 y 12** existen en los datos actuales pero **no tienen texto oficial**: para ellos y para cualquier otro
+  código desconocido `tipo_texto` es `null`. No se inventan textos.
+- Los textos son los de la tabla, con solo dos retoques: "sólo" se escribe "solo" (código 2) y se quitan los dos
+  puntos finales del código 1.
+
+| `tipo_problema` | `tipo_texto` |
+|---|---|
+| 1 | `"Consultar Nota Informativa"` |
+| 2 | `"Suministro solo a hospitales."` |
+| 3 | `"El médico prescriptor deberá determinar la posibilidad de utilizar otros tratamientos comercializados."` |
+| 4 | `"Desabastecimiento temporal."` |
+| 5 | `"Existe/n otro/s medicamento/s con el mismo principio activo y para la misma vía de administración."` |
+| 6 | `"Existe/n otro/s medicamento/s con los mismos principios activos y para la misma vía de administración."` |
+| 7 | `"Se puede solicitar como medicamento extranjero."` |
+| 8 | `"Se recomienda restringir su prescripción reservándolo para casos en que no exista una alternativa apropiada."` |
+| 9 | `"El titular de autorización de comercialización está realizando una distribución controlada al existir unidades limitadas."` |
+| 10, 11, 12 y cualquier otro | `null` |
+
 ### Errores
 
 Todos los errores devuelven el código HTTP correspondiente y un JSON con la clave `detail`:
@@ -186,6 +213,7 @@ Respuesta `200`:
       "cn": "677012",
       "nombre": "EXEMESTANO STADA 25 mg COMPRIMIDOS RECUBIERTOS CON PELICULA EFG , 30 comprimidos",
       "tipo_problema": 5,
+      "tipo_texto": "Existe/n otro/s medicamento/s con el mismo principio activo y para la misma vía de administración.",
       "fecha_inicio": "2026-11-12",
       "fecha_fin": "2026-11-26",
       "estado": "activo",
@@ -196,6 +224,7 @@ Respuesta `200`:
       "cn": "667105",
       "nombre": "BEGLAN 25 microgramos/inhalación, suspensión para inhalación en envase a presión , 1 inhalador de 120 dosis",
       "tipo_problema": 5,
+      "tipo_texto": "Existe/n otro/s medicamento/s con el mismo principio activo y para la misma vía de administración.",
       "fecha_inicio": "2026-11-11",
       "fecha_fin": null,
       "estado": "activo",
@@ -212,6 +241,7 @@ Notas:
 - Si no hay coincidencias: `200` con `"total": 0`, `"total_paginas": 0` y `"resultados": []` (no es un error).
 - Si `pagina` supera `total_paginas`, devuelve `200` con `resultados: []`.
 - El listado devuelve los mismos campos que el detalle excepto `actualizado_en`.
+- `tipo_texto` es `string` o `null` (ver sección 3, "Tipo de problema").
 - `estado` y `vencido` son campos independientes: un registro puede ser `"activo"` y a la vez `vencido: true`
   (la AEMPS aún lo marca activo pero su fecha de fin ya pasó). Con `ocultar_vencidos=true` esos desaparecen del listado.
 
@@ -241,6 +271,7 @@ Respuesta `200`:
   "cn": "677012",
   "nombre": "EXEMESTANO STADA 25 mg COMPRIMIDOS RECUBIERTOS CON PELICULA EFG , 30 comprimidos",
   "tipo_problema": 5,
+  "tipo_texto": "Existe/n otro/s medicamento/s con el mismo principio activo y para la misma vía de administración.",
   "fecha_inicio": "2026-11-12",
   "fecha_fin": "2026-11-26",
   "estado": "activo",
@@ -252,6 +283,23 @@ Respuesta `200`:
 
 Errores: `404` si el `cn` no existe (ver sección 3). Este endpoint devuelve el problema **sea cual sea su estado**
 (también los resueltos).
+
+Ejemplo de un tipo sin texto oficial (`GET /api/problemas/672501`, tipo 10): `tipo_texto` es `null`.
+
+```json
+{
+  "cn": "672501",
+  "nombre": "ULTIVA 5 mg POLVO PARA CONCENTRADO PARA SOLUCION INYECTABLE Y PARA PERFUSION , 5 viales",
+  "tipo_problema": 10,
+  "tipo_texto": null,
+  "fecha_inicio": "2026-11-11",
+  "fecha_fin": "2027-01-31",
+  "estado": "activo",
+  "vencido": false,
+  "observaciones": "La AEMPS ha autorizado unidades por comercialización excepcional. Unidades con caducidad inferior a 6 meses.",
+  "actualizado_en": "2026-11-13T09:07:46Z"
+}
+```
 
 ---
 
@@ -352,7 +400,7 @@ Aunque no forma parte de la API, define lo que la API espera encontrar en la tab
 | `cn` | `cn` | Texto, tal cual |
 | `nombre` | `nombre` | Tal cual |
 | `nombre` | `nombre_busqueda` | Minúsculas y sin tildes |
-| `tipoProblemaSuministro` | `tipo_problema` | Entero, tal cual (sin nombres inventados) |
+| `tipoProblemaSuministro` | `tipo_problema` | Entero, tal cual (sin nombres inventados). `tipo_texto` no se guarda: la API lo calcula al responder |
 | `fini` | `fecha_inicio` | ms epoch a `YYYY-MM-DD` en `Europe/Madrid` |
 | `ffin` | `fecha_fin` | Igual; `NULL` si no viene (nunca cadena vacía) |
 | `observ` | `observaciones` | Tal cual (`''` si no viene) |
@@ -371,3 +419,4 @@ falla a mitad, la base no quede a medias.
 |---|---|---|
 | 1.0 | 2026-11-13 | Primer contrato: tabla, `/api/salud`, `/api/problemas`, `/api/problemas/{cn}`, `/api/resumen`, `/api/chat` (reservado). |
 | 1.1 | 2026-11-13 | Decisiones de la usuaria: nueva columna `activo` (copia de la AEMPS); `estado` se deriva de `activo` y `en_origen` (ya no de `fecha_fin`); nuevo campo `vencido` en listado y detalle; nuevo filtro `ocultar_vencidos` en `GET /api/problemas`; `fecha_fin` es `NULL` si no existe; `tipo_problema` entero tal cual. |
+| 1.2 | 2026-11-13 | Nuevo campo `tipo_texto` (string o `null`) en listado y detalle: texto oficial del tipo de problema para los códigos 1 a 9 (AEMPS, 2019, sección 5.1); `null` para 10, 11, 12 y otros. `tipo_problema` no cambia. Corregida la frase que decía que CIMA no publica el significado de los tipos. |
