@@ -289,5 +289,381 @@ const TEXTO_ERROR_RED = "No hemos podido obtener los datos. Compruebe su conexi�
 const TEXTO_ERROR_SIN_DATOS = "El servicio no tiene datos disponibles ahora mismo. Vuelva a intentarlo más tarde.";
 
 /* ==========================================================================
-   (Las secciones 6, 7 y 8 se añaden en los siguientes commits.)
+   6. LISTADO Y BUSCADOR
+
+   Toda la búsqueda y los filtros viven en la dirección (el "hash"):
+     #/?q=ibuprofeno&estado=resuelto&ocultar_vencidos=1&orden=nombre&pagina=2
+   Ventajas (DISENO.md, 2): se puede compartir el enlace, "Atrás" funciona y al
+   volver del detalle se conservan la búsqueda y los filtros.
+
+   Flujo: la persona toca un control -> cambiamos el hash -> salta "hashchange"
+   -> mostrarRuta() lee el hash, pone los controles al día y pide los datos.
    ========================================================================== */
+
+/**
+ * Lee el hash y devuelve el estado del listado (con valores válidos siempre).
+ * Si alguien escribe a mano un valor raro en la dirección, se usa el de por defecto.
+ */
+function leerEstadoListado() {
+  const hash = location.hash.replace(/^#/, "");
+  const consulta = new URLSearchParams(hash.includes("?") ? hash.slice(hash.indexOf("?") + 1) : "");
+  const pagina = Number.parseInt(consulta.get("pagina"), 10);
+  const estado = consulta.get("estado");
+  const orden = consulta.get("orden");
+  return {
+    q: (consulta.get("q") || "").trim(),
+    estado: ESTADOS_VALIDOS.includes(estado) ? estado : "activo",
+    ocultar: consulta.get("ocultar_vencidos") === "1",
+    orden: ORDENES_VALIDOS.includes(orden) ? orden : ORDEN_POR_DEFECTO,
+    pagina: Number.isInteger(pagina) && pagina >= 1 ? pagina : 1,
+    // "todos=1" = "ver el listado completo" aunque no haya texto de búsqueda
+    todos: consulta.get("todos") === "1",
+  };
+}
+
+/** Un listado está "activo" si ya se ha buscado algo o se ha pedido ver todos. */
+function hayListado(e) {
+  return e.q !== "" || e.todos;
+}
+
+/**
+ * "Ocultar los vencidos" no se aplica a los resueltos (DISENO.md 7.2).
+ * Por eso con estado "Resueltos" la casilla se deshabilita y NO se envía
+ * ocultar_vencidos a la API (la API ocultaría resueltos con fecha pasada).
+ */
+function ocultarEfectivo(e) {
+  return e.ocultar && e.estado !== "resuelto";
+}
+
+/** Construye el hash de un estado, omitiendo lo que vale lo de por defecto. */
+function construirHashListado(e) {
+  const consulta = new URLSearchParams();
+  if (e.q) consulta.set("q", e.q);
+  else consulta.set("todos", "1");
+  if (e.estado !== "activo") consulta.set("estado", e.estado);
+  if (ocultarEfectivo(e)) consulta.set("ocultar_vencidos", "1");
+  if (e.orden !== ORDEN_POR_DEFECTO) consulta.set("orden", e.orden);
+  if (e.pagina > 1) consulta.set("pagina", String(e.pagina));
+  return `#/?${consulta.toString()}`;
+}
+
+/**
+ * Cambia la dirección con los cambios indicados, conservando el resto del estado.
+ * Si la dirección no cambia (p. ej. repetir la misma búsqueda) no salta
+ * "hashchange", así que recargamos a mano.
+ */
+function navegarListado(cambios) {
+  const nuevo = { ...leerEstadoListado(), ...cambios };
+  const hash = construirHashListado(nuevo);
+  if (location.hash === hash) mostrarRuta();
+  else location.hash = hash;
+}
+
+// Último hash del listado: el enlace "Volver al listado" del detalle apunta aquí
+let hashUltimoListado = "#/";
+// Última búsqueda aplicada al campo (para no pisar lo que se esté escribiendo)
+let qAplicadaAlCampo = null;
+
+/** Pone los controles del formulario según el estado leído de la dirección. */
+function sincronizarControles(e) {
+  if (qAplicadaAlCampo !== e.q) {
+    dom.campoBusqueda.value = e.q;
+    qAplicadaAlCampo = e.q;
+  }
+  for (const radio of dom.radiosEstado) radio.checked = radio.value === e.estado;
+  dom.selectOrden.value = e.orden;
+
+  const sinEfecto = e.estado === "resuelto";
+  dom.casillaVencidos.disabled = sinEfecto;
+  dom.casillaVencidos.checked = ocultarEfectivo(e);
+  dom.ayudaVencidos.textContent = sinEfecto
+    ? "No se aplica a los problemas resueltos."
+    : "Oculta los problemas cuya fecha de fin prevista ya pasó.";
+}
+
+/* ---------- Error de entrada junto al campo ---------- */
+
+function mostrarErrorBusqueda() {
+  dom.errorBusqueda.textContent = `Error: Escriba al menos ${MIN_LETRAS} letras del nombre del medicamento.`;
+  dom.errorBusqueda.hidden = false;
+  dom.campoBusqueda.setAttribute("aria-invalid", "true");
+}
+
+function ocultarErrorBusqueda() {
+  dom.errorBusqueda.hidden = true;
+  dom.errorBusqueda.textContent = "";
+  dom.campoBusqueda.removeAttribute("aria-invalid");
+}
+
+/* ---------- Tarjetas ---------- */
+
+/** Texto de la línea de fin de una tarjeta (DISENO.md 7.4, 7.10 y 7.12). */
+function textoFinTarjeta(p) {
+  if (p.fecha_fin === null || p.fecha_fin === undefined) return "Sin fecha de fin prevista";
+  const sufijo = mostrarVencido(p) ? " (esta fecha ya pasó)" : "";
+  return `Fin previsto: ${formatearFecha(p.fecha_fin)}${sufijo}`;
+}
+
+/** Chip neutro "Tipo N", con prefijo solo para lector de pantalla (DISENO.md 7.11). */
+function crearChipTipo(tipo) {
+  return el("span", { class: "chip-tipo" }, [
+    el("span", { class: "solo-lector", text: "Tipo de problema: " }),
+    `Tipo ${tipo}`,
+  ]);
+}
+
+/** Construye una tarjeta de resultado. Todo el texto de la API entra con textContent. */
+function crearTarjeta(p) {
+  const tarjeta = el("li", { class: "tarjeta" });
+
+  // El enlace real es el título (h3 > a); el CSS lo extiende a toda la tarjeta
+  const enlace = el("a", {
+    class: "tarjeta__enlace",
+    href: `#/problema/${encodeURIComponent(p.cn)}`,
+  }, [
+    el("span", { class: "solo-lector", text: "Ver detalle de " }),
+    p.nombre,
+  ]);
+  tarjeta.append(el("h3", {}, [enlace]));
+
+  tarjeta.append(crearInsignias(p));
+
+  tarjeta.append(el("div", { class: "tarjeta__fila" }, [
+    el("span", {}, ["Código nacional: ", el("span", { class: "cn", text: p.cn })]),
+    crearChipTipo(p.tipo_problema),
+  ]));
+
+  tarjeta.append(el("p", { class: "tarjeta__dato", text: `Desde: ${formatearFecha(p.fecha_inicio)}` }));
+
+  const sinFin = p.fecha_fin === null || p.fecha_fin === undefined;
+  tarjeta.append(el("p", {
+    class: sinFin ? "tarjeta__dato tarjeta__suave" : "tarjeta__dato",
+    text: textoFinTarjeta(p),
+  }));
+
+  if (p.observaciones) {
+    tarjeta.append(el("p", { class: "tarjeta__obs", text: `Observaciones: ${p.observaciones}` }));
+  }
+
+  // Adorno visual: el enlace ya existe (el título), por eso va oculto al lector
+  tarjeta.append(el("p", { class: "tarjeta__ver", "aria-hidden": "true", text: "Ver detalle >" }));
+  return tarjeta;
+}
+
+/* ---------- Carga y pintado del listado ---------- */
+
+let controladorListado = null;  // para cancelar la petición anterior
+let numeroPeticionListado = 0;  // para ignorar respuestas que lleguen tarde
+
+/** Mensaje inicial: todavía no se ha buscado nada. */
+function pintarInicial() {
+  dom.zona.setAttribute("aria-busy", "false");
+  vaciar(dom.mensajes);
+  vaciar(dom.lista);
+  dom.contador.textContent = "";
+  dom.paginacion.hidden = true;
+  dom.mensajes.append(crearMensaje("info",
+    "Escriba el nombre de un medicamento para empezar. Por ejemplo: amoxicilina, ibuprofeno."));
+}
+
+/** Pide a la API el listado del estado indicado y lo pinta. */
+async function cargarListado(e) {
+  if (controladorListado) controladorListado.abort();
+  controladorListado = new AbortController();
+  const miPeticion = ++numeroPeticionListado;
+  const ocultar = ocultarEfectivo(e);
+
+  // Estado "cargando": aviso visible y aria-busy sobre la zona
+  dom.zona.setAttribute("aria-busy", "true");
+  vaciar(dom.mensajes);
+  vaciar(dom.lista);
+  dom.contador.textContent = "";
+  dom.paginacion.hidden = true;
+  dom.mensajes.append(crearCargando());
+
+  try {
+    const datos = await pedir("/api/problemas", {
+      q: e.q,
+      estado: e.estado,
+      ocultar_vencidos: ocultar ? "true" : undefined, // por defecto la API no oculta nada
+      orden: e.orden,
+      pagina: e.pagina,
+      tamanio: TAMANIO_PAGINA,
+    }, controladorListado.signal);
+    if (miPeticion !== numeroPeticionListado) return; // ya hay una petición más nueva
+    pintarListado(datos, e, ocultar);
+  } catch (fallo) {
+    if (fallo.name === "AbortError" || miPeticion !== numeroPeticionListado) return;
+    pintarErrorListado(fallo);
+  }
+}
+
+/** Frase del contador, p. ej. "12 problemas encontrados para «amoxicilina», sin contar los vencidos". */
+function frase(total, q, ocultar) {
+  let texto = textoContador(total);
+  if (q) texto += ` para «${q}»`;
+  if (ocultar) texto += ", sin contar los vencidos";
+  return texto;
+}
+
+function pintarListado(datos, e, ocultar) {
+  dom.zona.setAttribute("aria-busy", "false");
+  vaciar(dom.mensajes);
+  vaciar(dom.lista);
+
+  // Página fuera de rango (hay resultados pero esta página está vacía):
+  // se vuelve a la primera sin mensaje (DISENO.md, 9)
+  if (datos.total > 0 && datos.resultados.length === 0) {
+    location.replace(construirHashListado({ ...e, pagina: 1 }));
+    return;
+  }
+
+  dom.contador.textContent = frase(datos.total, e.q, ocultar);
+
+  if (datos.total === 0) {
+    dom.paginacion.hidden = true;
+    dom.mensajes.append(crearMensajeSinResultados(e, ocultar));
+    return;
+  }
+
+  for (const problema of datos.resultados) dom.lista.append(crearTarjeta(problema));
+  pintarPaginacion(datos);
+}
+
+/** Sin resultados NO es un error: la API responde 200 con total 0 (DISENO.md, 9). */
+function crearMensajeSinResultados(e, ocultar) {
+  if (ocultar) {
+    return crearMensaje("info",
+      "No hay problemas que mostrar con «Ocultar los vencidos». Desmarque esa opción para ver también los que tienen la fecha de fin ya pasada.",
+      [{ texto: "Quitar filtros", clase: "boton--secundario", alPulsar: () => navegarListado({ ocultar: false, pagina: 1 }) }]);
+  }
+  if (e.q) {
+    return crearMensaje("info",
+      `No hemos encontrado problemas de suministro para «${e.q}». Compruebe que está bien escrito o pruebe con una parte del nombre. Que no aparezca no garantiza que no haya problemas: consulte a su farmacéutico.`,
+      [{ texto: "Ver todos los problemas", clase: "boton--secundario", alPulsar: () => navegarListado({ q: "", pagina: 1 }) }]);
+  }
+  return crearMensaje("info",
+    "No hemos encontrado problemas de suministro con estos filtros. Que no aparezca no garantiza que no haya problemas: consulte a su farmacéutico.");
+}
+
+function pintarErrorListado(fallo) {
+  dom.zona.setAttribute("aria-busy", "false");
+  vaciar(dom.mensajes);
+  vaciar(dom.lista);
+  dom.contador.textContent = "";
+  dom.paginacion.hidden = true;
+
+  if (fallo.tipo === "sin-datos") {
+    // 503: sin botón de reintentar inmediato (DISENO.md, 9)
+    dom.mensajes.append(crearMensaje("error", TEXTO_ERROR_SIN_DATOS));
+  } else {
+    // Sin respuesta, 500, 422 y demás: mismo mensaje, con botón para reintentar
+    dom.mensajes.append(crearMensaje("error", TEXTO_ERROR_RED,
+      [{ texto: "Intentar de nuevo", clase: "boton--primario", alPulsar: () => mostrarRuta() }]));
+  }
+}
+
+/* ---------- Paginación ---------- */
+
+function pintarPaginacion(datos) {
+  if (datos.total_paginas <= 1) {
+    dom.paginacion.hidden = true;
+    return;
+  }
+  dom.paginacion.hidden = false;
+  dom.pagEstado.textContent = `Página ${datos.pagina} de ${datos.total_paginas}`;
+  dom.pagAnterior.setAttribute("aria-disabled", String(datos.pagina <= 1));
+  dom.pagSiguiente.setAttribute("aria-disabled", String(datos.pagina >= datos.total_paginas));
+}
+
+function cambiarPagina(delta) {
+  const boton = delta < 0 ? dom.pagAnterior : dom.pagSiguiente;
+  if (boton.getAttribute("aria-disabled") === "true") return; // sigue enfocable, pero no actúa
+  navegarListado({ pagina: leerEstadoListado().pagina + delta });
+  // Al cambiar de página, volvemos al principio de los resultados (sin mover el foco)
+  $("titulo-resultados").scrollIntoView();
+}
+
+/* ---------- Eventos de los controles ---------- */
+
+function activarControlesListado() {
+  // Buscar (botón o Intro). El <form> evita que la página se recargue.
+  dom.formulario.addEventListener("submit", (evento) => {
+    evento.preventDefault();
+    const q = dom.campoBusqueda.value.trim();
+    if (q.length < MIN_LETRAS) {
+      // Error de entrada: mensaje junto al campo y foco al campo (único caso en que se mueve el foco)
+      mostrarErrorBusqueda();
+      dom.campoBusqueda.focus();
+      return;
+    }
+    ocultarErrorBusqueda();
+    navegarListado({ q, pagina: 1 });
+  });
+
+  // Los filtros se aplican al momento, sin pulsar Buscar (DISENO.md 7.2).
+  // El foco se queda donde está: el cambio se anuncia en el contador.
+  for (const radio of dom.radiosEstado) {
+    radio.addEventListener("change", () => navegarListado({ estado: radio.value, pagina: 1 }));
+  }
+  dom.casillaVencidos.addEventListener("change", () => {
+    navegarListado({ ocultar: dom.casillaVencidos.checked, pagina: 1 });
+  });
+  dom.selectOrden.addEventListener("change", () => {
+    navegarListado({ orden: dom.selectOrden.value, pagina: 1 });
+  });
+
+  dom.pagAnterior.addEventListener("click", () => cambiarPagina(-1));
+  dom.pagSiguiente.addEventListener("click", () => cambiarPagina(1));
+}
+
+/**
+ * Pone la vista de listado al día con la dirección actual.
+ * Se llama en cada cambio de hash.
+ */
+function mostrarListado() {
+  const e = leerEstadoListado();
+  hashUltimoListado = location.hash || "#/";
+  sincronizarControles(e);
+  document.title = TITULO_WEB;
+
+  // Búsqueda de una sola letra escrita a mano en la dirección: mismo aviso que en el formulario
+  if (e.q.length > 0 && e.q.length < MIN_LETRAS) {
+    mostrarErrorBusqueda();
+    pintarInicial();
+    return;
+  }
+  ocultarErrorBusqueda();
+
+  if (!hayListado(e)) pintarInicial();
+  else cargarListado(e);
+}
+
+/* ==========================================================================
+   8. ARRANQUE
+   ========================================================================== */
+
+/** Pie de página: fecha de la última importación (DISENO.md 3). Si falla, simplemente no se muestra. */
+async function cargarFechaPie() {
+  try {
+    const salud = await pedir("/api/salud");
+    const fecha = salud.ultima_importacion ? formatearFechaHoraMadrid(salud.ultima_importacion) : "";
+    if (fecha) dom.pieFecha.textContent = `Datos actualizados el ${fecha}.`;
+  } catch (fallo) {
+    console.error("No se pudo leer la fecha de actualización:", fallo);
+  }
+}
+
+/** Decide qué vista enseñar según la dirección. (Se amplía con el detalle en el siguiente commit.) */
+function mostrarRuta() {
+  mostrarListado();
+}
+
+function iniciar() {
+  activarControlesListado();
+  window.addEventListener("hashchange", mostrarRuta);
+  mostrarRuta();
+  cargarFechaPie();
+}
+
+iniciar();
