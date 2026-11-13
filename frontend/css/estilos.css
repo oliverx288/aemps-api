@@ -82,12 +82,13 @@ main { padding-block: var(--espacio-5) var(--espacio-7); }
 
 /* ---------- Cabecera y pie ---------- */
 .cabecera {
-  background: var(--color-superficie);
+  background: var(--color-fondo); /* cabecera sobria: blanco, solo un filete de separación */
   border-bottom: var(--borde-grosor) solid var(--color-borde-suave);
-  padding-block: var(--espacio-4);
+  padding-block: var(--espacio-3);
 }
+.cabecera__interior { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--espacio-2) var(--espacio-5); }
 .cabecera__titulo { font-size: var(--texto-md); font-weight: var(--peso-negrita); margin: 0; }
-.cabecera__subtitulo { font-size: var(--texto-sm); color: var(--color-texto-suave); margin: 0 0 var(--espacio-2); }
+.cabecera__subtitulo { font-size: var(--texto-sm); color: var(--color-texto-suave); margin: 0; }
 
 .nav { list-style: none; margin: 0; padding: 0; display: flex; gap: var(--espacio-4); }
 .nav a {
@@ -116,7 +117,7 @@ main { padding-block: var(--espacio-5) var(--espacio-7); }
   min-height: var(--objetivo-minimo);
   padding: var(--espacio-2) var(--espacio-5);
   border: var(--borde-grosor) solid var(--color-primario);
-  border-radius: var(--radio-md);
+  border-radius: var(--radio-pildora);
   cursor: pointer;
   transition: background-color var(--transicion), color var(--transicion);
 }
@@ -146,30 +147,75 @@ main { padding-block: var(--espacio-5) var(--espacio-7); }
   font-weight: var(--peso-semi);
 }
 
-/* ---------- Buscador y filtros ---------- */
-.intro { color: var(--color-texto-suave); }
+/* ---------- Portada: titular, panel del buscador y ejemplos (DISENO.md 7.2) ---------- */
+.portada { text-align: center; padding-block: var(--espacio-5) var(--espacio-6); }
 
-.buscador { margin-bottom: var(--espacio-5); }
+/* Titular grande: crece con la pantalla (token --texto-hero), peso 800 */
+.titular-portada {
+  font-size: var(--texto-hero);
+  font-weight: var(--peso-extra);
+  line-height: var(--interlineado-hero);
+  letter-spacing: var(--espaciado-hero);
+  margin-bottom: var(--espacio-3);
+}
+.intro { color: var(--color-texto-suave); font-size: var(--texto-md); margin-inline: auto; margin-bottom: var(--espacio-6); }
 
-.etiqueta { display: block; font-weight: var(--peso-negrita); margin-bottom: var(--espacio-1); }
+/* Panel de color suave, esquinas muy redondeadas y sombra azulada */
+.panel-buscador {
+  max-width: var(--buscador-ancho);
+  margin-inline: auto;
+  background: var(--color-realce);
+  border: var(--borde-grosor) solid transparent; /* visible solo en modo de alto contraste */
+  border-radius: var(--radio-xl);
+  box-shadow: var(--sombra-lg);
+  padding: var(--espacio-5) var(--espacio-4);
+  text-align: left; /* el texto del formulario se lee mejor a la izquierda */
+}
+
+.etiqueta { display: block; font-size: var(--texto-md); font-weight: var(--peso-negrita); margin-bottom: var(--espacio-1); }
 .etiqueta-simple { font-weight: var(--peso-semi); }
 
-.ayuda { font-size: var(--texto-sm); color: var(--color-texto-suave); margin-bottom: var(--espacio-2); }
+.ayuda { font-size: var(--texto-sm); color: var(--color-texto-suave); margin-bottom: var(--espacio-3); }
 
-/* Mensaje de error junto al campo (con texto "Error:", no solo color) */
+/* Error de entrada: icono "!" + palabra "Error:" + color (nunca solo color) */
 .error-campo {
+  display: flex;
+  gap: var(--espacio-2);
+  align-items: flex-start;
   font-size: var(--texto-sm);
   font-weight: var(--peso-semi);
   color: var(--estado-error-texto);
   background: var(--estado-error-fondo);
   border-left: 0.375rem solid var(--estado-error-texto);
   padding: var(--espacio-2) var(--espacio-3);
-  border-radius: var(--radio-sm);
+  border-radius: var(--radio-md);
 }
 .error-campo[hidden] { display: none; }
+.error-campo__icono {
+  flex: none;
+  display: inline-grid;
+  place-content: center;
+  width: 1.25rem; height: 1.25rem;
+  border-radius: 50%;
+  background: var(--estado-error-texto);
+  color: var(--estado-error-fondo);
+  font-size: var(--texto-xs);
+  font-weight: var(--peso-extra);
+  line-height: 1;
+}
 
-/* Móvil: campo y botón en columna, a todo el ancho */
-.buscador__fila { display: flex; flex-direction: column; gap: var(--espacio-3); }
+/* Campo grande + botón. Móvil: en columna y a todo el ancho. */
+.campo-grande { display: flex; flex-direction: column; gap: var(--espacio-3); }
+.campo-grande__entrada { position: relative; }
+.lupa {
+  position: absolute;
+  left: var(--espacio-4);
+  top: 50%;
+  width: 1.5rem; height: 1.5rem;
+  transform: translateY(-50%);
+  fill: var(--color-texto-suave);
+  pointer-events: none;
+}
 
 input[type="search"], select {
   font: inherit;
@@ -177,17 +223,88 @@ input[type="search"], select {
   background: var(--color-fondo);
   min-height: 3rem; /* 48 px */
   padding: var(--espacio-2) var(--espacio-3);
-  border: var(--borde-grosor) solid var(--color-borde);
+  border: var(--borde-grosor) solid var(--buscador-borde);
   border-radius: var(--radio-md);
   width: 100%;
 }
+.campo-grande input[type="search"] {
+  min-height: var(--buscador-alto);   /* 64 px */
+  font-size: var(--texto-md);          /* 20 px */
+  padding-left: 3.5rem;                /* hueco para la lupa */
+  border-radius: var(--buscador-radio);
+}
+input[type="search"]:focus { border-color: var(--color-primario); }
 input[type="search"][aria-invalid="true"] { border-color: var(--estado-error-texto); }
 
-.filtro-estado {
-  border: 0;
-  margin: var(--espacio-4) 0 0;
-  padding: 0;
+.boton--grande { min-height: 3.5rem; /* 56 px */ font-size: var(--texto-md); font-weight: var(--peso-negrita); padding-inline: var(--espacio-6); }
+
+/* Ejemplos clicables: botones con relleno y borde (se ven pulsables sin depender del subrayado) */
+.ejemplos { display: flex; flex-wrap: wrap; align-items: center; gap: var(--espacio-2) var(--espacio-3); margin-top: var(--espacio-4); }
+.ejemplos__titulo { margin: 0; font-weight: var(--peso-semi); }
+.ejemplos__lista { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--espacio-2); }
+.ejemplo {
+  font: inherit;
+  font-weight: var(--peso-semi);
+  min-height: var(--objetivo-minimo);
+  padding: var(--espacio-1) var(--espacio-4);
+  background: var(--ejemplo-fondo);
+  color: var(--ejemplo-texto);
+  border: var(--borde-grosor) solid var(--ejemplo-borde);
+  border-radius: var(--radio-pildora);
+  cursor: pointer;
+  transition: border-color var(--transicion), color var(--transicion);
 }
+.ejemplo:hover { border-color: var(--color-primario-hover); color: var(--color-primario-hover); }
+.ejemplo:active { transform: translateY(1px); }
+
+/* ---------- "Más opciones" (<details> nativo) ---------- */
+.mas-opciones { position: relative; margin-top: var(--espacio-4); }
+.mas-opciones__detalle summary {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--espacio-2);
+  min-height: var(--objetivo-minimo);
+  font-weight: var(--peso-negrita);
+  cursor: pointer;
+  list-style: none; /* quita el triángulo nativo (Firefox y estándar) */
+}
+.mas-opciones__detalle summary::-webkit-details-marker { display: none; } /* ... y el de Safari/Chrome */
+/* Flecha dibujada con bordes (no un emoji); gira al abrir */
+.mas-opciones__texto::before {
+  content: "";
+  display: inline-block;
+  width: 0.5rem; height: 0.5rem;
+  margin-right: var(--espacio-2);
+  border: solid currentColor;
+  border-width: 0 3px 3px 0;
+  transform: translateY(-2px) rotate(45deg);
+  transition: transform var(--transicion);
+}
+.mas-opciones__detalle[open] .mas-opciones__texto::before { transform: translateY(1px) rotate(-135deg); }
+
+/* Recuento de filtros activos: texto con relleno suave (no solo un número ni solo color) */
+.recuento {
+  background: var(--color-primario-suave);
+  color: var(--color-primario-suave-texto);
+  font-size: var(--texto-sm);
+  font-weight: var(--peso-semi);
+  padding: var(--espacio-1) var(--espacio-3);
+  border-radius: var(--radio-pildora);
+}
+.recuento[hidden] { display: none; }
+
+.boton--quitar { margin-top: var(--espacio-2); width: 100%; }
+.boton--quitar[hidden] { display: none; }
+
+.mas-opciones__panel {
+  background: var(--color-fondo);
+  border-radius: var(--radio-lg);
+  padding: var(--espacio-4);
+  margin-top: var(--espacio-2);
+}
+
+.filtro-estado { border: 0; margin: 0; padding: 0; }
 .filtro-estado legend { font-weight: var(--peso-negrita); padding: 0; margin-bottom: var(--espacio-1); }
 
 /* Radios y casilla: el elemento nativo + una zona pulsable de al menos 44 px */
@@ -253,6 +370,14 @@ input[type="radio"] {
 
 .orden { margin-top: var(--espacio-4); display: flex; flex-direction: column; gap: var(--espacio-1); }
 
+/* Enlace discreto bajo el panel (texto normal, subrayado) */
+.ver-todos { margin: var(--espacio-5) auto 0; max-width: none; }
+.ver-todos a { display: inline-flex; align-items: center; min-height: var(--objetivo-minimo); }
+
+/* Zona de resultados (aparece tras la primera búsqueda) */
+.resultados { margin-top: var(--espacio-6); }
+.resultados h2 { margin-top: 0; }
+
 /* ---------- Contador y mensajes ---------- */
 .contador { font-weight: var(--peso-semi); min-height: 1.6em; }
 
@@ -300,12 +425,11 @@ input[type="radio"] {
 .tarjeta {
   position: relative; /* para extender el enlace del título a toda la tarjeta */
   background: var(--color-superficie);
-  border: var(--borde-grosor) solid var(--color-borde-suave);
+  border: var(--borde-grosor) solid transparent; /* sin borde visible: la delimita el fondo y la sombra (se ve en alto contraste) */
   border-radius: var(--radio-lg);
-  box-shadow: var(--sombra-sm);
-  padding: var(--espacio-4);
+  box-shadow: var(--sombra-md);
+  padding: var(--espacio-5);
 }
-.tarjeta:hover { border-color: var(--color-borde); }
 .tarjeta h3 { margin-bottom: var(--espacio-2); overflow-wrap: anywhere; }
 
 /* El enlace real es el título; su ::after cubre toda la tarjeta (un solo punto de foco) */
@@ -322,8 +446,12 @@ input[type="radio"] {
 
 .tarjeta__fila { display: flex; flex-wrap: wrap; align-items: center; gap: var(--espacio-2) var(--espacio-4); margin-bottom: var(--espacio-2); }
 .tarjeta__dato { margin: 0 0 var(--espacio-1); }
+/* Texto oficial del tipo de problema: línea normal, SIN recortar (es información sanitaria) */
+.tarjeta__tipo { margin: var(--espacio-2) 0 var(--espacio-2); font-size: var(--texto-sm); color: var(--color-texto); max-width: none; }
+.tarjeta__tipo-etiqueta { font-weight: var(--peso-semi); }
 .tarjeta__suave { color: var(--color-texto-suave); }
 .tarjeta__obs {
+  margin-top: var(--espacio-2);
   color: var(--color-texto-suave);
   font-size: var(--texto-sm);
   /* recortado a 2 líneas; el texto completo está en el detalle */
@@ -402,10 +530,34 @@ input[type="radio"] {
 /* ---------- Tableta (>= 640 px) ---------- */
 @media (min-width: 40rem) {
   .contenedor { padding-inline: var(--espacio-5); }
+  .portada { padding-block: var(--espacio-7) var(--espacio-6); }
+  .panel-buscador { padding: var(--espacio-6); }
 
-  /* Campo y botón en la misma fila */
-  .buscador__fila { flex-direction: row; }
-  .buscador__fila input[type="search"] { flex: 1; }
+  /* Campo y botón en la misma fila: el botón va DENTRO de la píldora del campo */
+  .campo-grande {
+    flex-direction: row;
+    align-items: center;
+    gap: 0;
+    min-height: var(--buscador-alto);
+    padding: 0.125rem;
+    background: var(--color-fondo);
+    border: var(--borde-grosor) solid var(--buscador-borde);
+    border-radius: var(--buscador-radio);
+  }
+  .campo-grande__entrada { flex: 1; }
+  .campo-grande input[type="search"] { border: 0; background: transparent; min-height: 3.5rem; }
+  /* El anillo de foco rodea la píldora entera (campo + botón) */
+  .campo-grande:has(input:focus) { border-color: var(--color-primario); }
+  .campo-grande:has(input:focus-visible) {
+    outline: var(--foco-grosor) solid var(--color-foco);
+    outline-offset: var(--foco-separacion);
+    box-shadow: 0 0 0 calc(var(--foco-separacion) + var(--foco-grosor) + 2px) var(--foco-halo);
+  }
+  .campo-grande input[type="search"]:focus-visible { outline: none; box-shadow: none; }
+  .campo-grande:has(input[aria-invalid="true"]) { border-color: var(--estado-error-texto); }
+
+  /* "Quitar filtros" a la derecha del resumen de "Más opciones" */
+  .boton--quitar { position: absolute; top: 0; right: 0; margin-top: 0; width: auto; }
 
   /* Estado en horizontal */
   .filtro-estado { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--espacio-5); }
@@ -419,18 +571,19 @@ input[type="radio"] {
 /* ---------- Escritorio (>= 1024 px) ---------- */
 @media (min-width: 64rem) {
   .contenedor { padding-inline: var(--espacio-6); }
+  .portada { padding-block: var(--espacio-9) var(--espacio-7); } /* hasta 96 px de aire sobre el buscador */
 }
 
 /* ---------- Preferencias del sistema ---------- */
 /* Sin movimiento: se oculta el giro (queda el texto "Cargando resultados...") */
 @media (prefers-reduced-motion: reduce) {
   .cargando__giro { animation: none; display: none; }
-  .boton:active { transform: none; }
+  .boton:active, .ejemplo:active { transform: none; }
 }
 
 /* Modo de alto contraste de Windows: los colores se sustituyen, así que nos
    apoyamos en bordes (el borde discontinuo de "Vencido" sigue distinguiéndolo). */
 @media (forced-colors: active) {
-  .insignia, .chip-tipo, .tarjeta { border-color: CanvasText; }
+  .insignia, .chip-tipo, .tarjeta, .panel-buscador { border-color: CanvasText; }
   .insignia--vencido { border-color: CanvasText; border-style: dashed; }
 }
