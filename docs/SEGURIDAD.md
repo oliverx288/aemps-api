@@ -26,7 +26,7 @@ Para cada arreglo se repitió el ataque que lo motivó: antes fallaba, después 
 | S-06 | informativa | `/docs`, `/redoc`, `/openapi.json` | Públicos por defecto y `/docs` carga scripts de un CDN. Útiles en local; en un despliegue real revelan toda la API. | Corregido: `6f7f05a` (variable opcional `ENABLE_DOCS=0`; por defecto siguen activos) |
 | S-07 | baja | `backend/importar.py` | Sin tope de tamaño de respuesta; un `tamanioPagina: 0` de CIMA provocaba un **bucle infinito** de peticiones; no se validaba el contenido (cn, longitudes, tipo). Probado con datos falsos. | Corregido: `d046277` (tope 20 MB, máx. 500 páginas, validación; si algo no cuadra se aborta sin tocar la base) |
 | S-08 | baja | `GET /api/problemas?q=%20%20` | `q` con solo espacios pasa el mínimo de 2 caracteres y devuelve **todo** el listado (con paginación normal). No es una fuga: es el mismo listado público. | **Corregido**: `q` exige al menos 2 caracteres que no sean espacios (da 422 si no). Probado: `%20%20`, `%20a%20`, `a` y `%0A%0A` dan 422; `ibuprofeno`, ` ibuprofeno ` y `a b` dan 200 |
-| S-09 | baja | `POST /api/chat` | Está bien como 501, pero acepta cuerpos JSON de varios MB antes de responder (probado con 5 MB). Sin límite de tamaño ni de tasa. | Pospuesto a la fase 5 (decisión de la usuaria): `max_length` en `mensaje` y límite de tasa al construir el chatbot |
+| S-09 | baja | `POST /api/chat` | Aceptaba cuerpos JSON de varios MB antes de responder (probado con 5 MB). Sin límite de tamaño ni de tasa. | **Corregido**: `3f4eef5` (motor `be16ada`; correcciones `f37bf68`). `mensaje` de 2 a 300 caracteres y sin campos extra (422 sin eco del texto), cuerpo máx. 2 KB (413 cortando sin leerlo entero), 20 preguntas/min por IP y 300 globales (429 con `Retry-After`), `TRUST_PROXY=1` para `X-Forwarded-For`. Además, ningún log de uvicorn contiene el texto de las preguntas (filtro de excepciones). Probado con `backend/pruebas_chat.py` (bloques A-D) |
 | S-10 | informativa | Frontend | No hay Content-Security-Policy. El código ya es seguro (ver sección 3), así que la CSP sería una segunda barrera. Habría que ligarla a `API_BASE` (que cambia de puerto). | Pospuesto al despliegue real (decisión de la usuaria) |
 | S-11 | informativa | Servidor estático | `python -m http.server` no manda cabeceras de seguridad. Solo es para desarrollo. | Aceptado (en producción, configurarlas en el servidor real, ver sección 4) |
 
@@ -49,14 +49,14 @@ Para cada arreglo se repitió el ataque que lo motivó: antes fallaba, después 
 ## 4. Riesgos residuales y recomendaciones para un despliegue real
 
 1. **HTTPS** obligatorio (proxy inverso como Caddy o nginx). Hoy todo va en claro, aceptable solo en local.
-2. **Límite de tasa** (por IP) delante de la API; no hay ninguno. Con la base actual es barata, pero no está protegida contra abuso.
+2. **Límite de tasa** (por IP) delante de la API: `POST /api/chat` ya lo lleva (S-09, en memoria, por proceso de uvicorn), pero el resto de rutas no. Con la base actual son baratas; para un despliegue serio ponerlo también en el proxy. uvicorn hace caso a `X-Forwarded-For` desde `127.0.0.1` por defecto: sin proxy, arrancar con `--no-proxy-headers`.
 3. **Apagar la documentación**: `ENABLE_DOCS=0` en `backend/.env`.
 4. **CORS**: poner en `CORS_ORIGINS` solo el dominio real del frontend (`https://...`). La API ya no arranca si se pone `*`.
 5. **Cabeceras en el servidor del frontend**: `X-Content-Type-Options: nosniff`, `Referrer-Policy`, y una **CSP** como `default-src 'self'; connect-src 'self' https://tu-api; frame-ancestors 'none'` (decisión S-10). Añadir HSTS al tener HTTPS.
 6. Arrancar uvicorn sin `--reload`, con un usuario sin privilegios, y limitar el tamaño del cuerpo en el proxy (S-09).
 7. Mantener la base de datos fuera del directorio público y con permisos solo de lectura para la API.
 8. Repetir `pip-audit` de vez en cuando y fijar versiones (ya están fijadas).
-9. Cuando se haga el chatbot: validar y limitar `mensaje`, no incluir texto de usuario sin escapar en prompts de sistema, y proteger la clave del proveedor (en `.env`, nunca en el frontend).
+9. Chatbot (hecho en S-09): `mensaje` validado y limitado; no es una IA, así que no hay prompts ni claves de proveedor. Si algún día se sustituyera por un modelo, habría que repetir esta revisión (inyección de instrucciones, claves en `.env`).
 
 ## 5. Cómo repetir las pruebas
 
@@ -89,6 +89,10 @@ python3 -m venv /tmp/pa && /tmp/pa/bin/pip install pip-audit && /tmp/pa/bin/pip-
 #    index.html?simulado=1#/problema/900007 y index.html#/?q=<img src=x onerror=window.PWNED=1>
 #    (hay que dar al window fetch, Response, Headers y AbortController de Node).
 #    Comprobar que window.PWNED sigue en 0 y que no hay elementos img/script ni atributos on*.
+
+# 6b) Chatbot (S-09): batería completa, repetible. Levanta uvicorn en el 8018 sobre una COPIA de la base,
+#     comprueba el hash de backend/aemps.db antes y después, y lo para al terminar (código 0 = todo bien).
+./venv/bin/python backend/pruebas_chat.py
 
 # 7) Al terminar: parar los servidores y borrar backend/__pycache__
 pkill -f "port 8016"; pkill -f "http.server 5501"; rm -rf backend/__pycache__
