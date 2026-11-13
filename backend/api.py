@@ -15,6 +15,7 @@ Documentacion interactiva automatica: http://localhost:8000/docs
 
 import math
 import os
+import re
 import sqlite3
 import unicodedata
 from datetime import datetime
@@ -43,7 +44,23 @@ ORIGENES_POR_DEFECTO = (
 app = FastAPI(title="Problemas de suministro AEMPS", version="1.2")
 
 # CORS: el navegador solo deja al frontend llamar a la API si el origen esta en la lista.
-origenes = [o.strip() for o in os.getenv("CORS_ORIGINS", ORIGENES_POR_DEFECTO).split(",") if o.strip()]
+def leer_origenes():
+    """
+    Lee CORS_ORIGINS y la VALIDA: cada origen debe ser http(s)://servidor[:puerto]
+    exacto. Un "*" (o cualquier valor raro) hace que la API no arranque, en vez de
+    abrir la API a cualquier web sin que nadie se entere.
+    """
+    lista = [o.strip().rstrip("/") for o in os.getenv("CORS_ORIGINS", ORIGENES_POR_DEFECTO).split(",") if o.strip()]
+    for o in lista:
+        if not re.fullmatch(r"https?://[A-Za-z0-9.-]+(:\d{1,5})?", o):
+            raise RuntimeError(
+                f"CORS_ORIGINS no válido: {o!r}. Usa orígenes exactos como http://localhost:5500 "
+                "(no se admite '*' ni rutas ni comodines)."
+            )
+    return lista
+
+
+origenes = leer_origenes()
 app.add_middleware(
     CORSMiddleware,
     allow_origins=origenes,
