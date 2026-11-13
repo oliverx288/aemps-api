@@ -14,6 +14,23 @@
      error503  -> servicio sin datos (503)        sinred   -> sin respuesta de red
    Y para el detalle: #/problema/500000 (500), #/problema/503000 (503),
    cualquier cn que no exista -> 404.
+
+   ASISTENTE (POST /api/chat): abra  http://localhost:5500/?simulado=1#/asistente  y escriba
+   (o pulse los ejemplos). Preguntas normales, con datos de ejemplo:
+     "¿Hay problemas con el ibuprofeno?"        -> 4 coincidencias, 4 fuentes
+     "ibuprofeno cinfa" / "amoxicilina"         -> 1 coincidencia, 1 fuente (su "Ver detalle" abre una ficha de ejemplo)
+     "cuántos problemas activos hay"            -> recuento, sin fuentes
+     "desde cuándo paracetamol", "hasta cuándo amoxicilina", "qué significa el tipo del ibuprofeno cinfa"
+     "cuáles están vencidos"                    -> vencidos (con 1 fuente: cn 900001, que SÍ existe en el simulador)
+     "dosis de ibuprofeno", "hola", "aspirina"  -> "No tengo información sobre esto" (encontrado: false)
+   Trucos (escríbalos dentro de la pregunta):
+     cinco     -> respuesta con 5 fuentes          muchas  -> 8 fuentes (más de 5: prueba el desplegable)
+     xss       -> HTML en la respuesta y en un nombre: debe verse como TEXTO
+     error422  -> 422        error413 -> 413       error429 -> 429 con Retry-After: 8
+     error429sinheader -> 429 sin la cabecera (como si el navegador no pudiera leerla)
+     error503  -> 503        error500 -> 500       sinred   -> sin respuesta de red
+     lento     -> tarda 10 s (sale "Esto está tardando...")      muylento -> tarda 30 s (se corta a los 20 s)
+     formarara -> 200 con un JSON que no cumple el contrato (se trata como error de red)
    ========================================================================== */
 
 "use strict";
@@ -103,10 +120,123 @@
 
   const sinTildes = (t) => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
-  // Devuelve un objeto Response, igual que fetch (o lanza TypeError = "sin red")
+  /* ---------- Asistente: POST /api/chat simulado ---------- */
+
+  // Datos de EJEMPLO tomados de las "Conversaciones de ejemplo" de docs/API.md (no son la base real)
+  const IBUPROFENO = [
+    { cn: "656012", nombre: "IBUPROFENO CINFA 20 MG/ML SUSPENSIÓN ORAL EFG 1 frasco de 200 ml", inicio: "11/09/2026", fin: "15/01/2027", tipo: 5 },
+    { cn: "660009", nombre: "IBUPROFENO (ARGININA) CODRAMOL 600 mg GRANULADO PARA SOLUCION ORAL EFG , 40 sobres", inicio: "05/03/2026", fin: null, tipo: 5 },
+    { cn: "660695", nombre: "IBUPROFENO (ARGININA) FARMALID 600 mg GRANULADO PARA SOLUCION ORAL EFG , 40 sobres", inicio: "05/03/2026", fin: null, tipo: 5 },
+    { cn: "654666", nombre: "IBUPROFENO KERN PHARMA 200 mg GRANULADO EFERVESCENTE EFG , 20 sobres", inicio: "07/11/2025", fin: null, tipo: 5 },
+  ];
+  const AMOXICILINA = [
+    { cn: "725921", nombre: "AMOXICILINA/ACIDO CLAVULANICO PENSA PHARMA 875 MG/125 MG COMPRIMIDOS RECUBIERTOS CON PELICULA EFG, 30 comprimidos", inicio: "30/10/2026", fin: "30/10/2027", tipo: 6 },
+  ];
+  const PARACETAMOL = [
+    { cn: "661219", nombre: "PARACETAMOL QUALIGEN 1g COMPRIMIDOS EFERVESCENTES EFG, 1 tubo de 20 comprimidos", inicio: "13/08/2026", fin: null, tipo: 5 },
+  ];
+  const SIN_INFO = { respuesta: "No tengo información sobre esto", fuentes: [], encontrado: false };
+
+  /** dd/mm/aaaa -> aaaa-mm-dd (el detalle de la API usa ISO) */
+  const aIso = (f) => (f ? f.split("/").reverse().join("-") : null);
+  function detalleDeEjemploChat(cn) {
+    const m = [...IBUPROFENO, ...AMOXICILINA, ...PARACETAMOL].find((x) => x.cn === cn);
+    if (!m) return null;
+    return { cn: m.cn, nombre: m.nombre, tipo_problema: m.tipo, tipo_texto: TEXTOS_TIPO[m.tipo], fecha_inicio: aIso(m.inicio),
+      fecha_fin: aIso(m.fin), estado: "activo", vencido: false, observaciones: "Medicamento de ejemplo del asistente simulado.",
+      actualizado_en: "2026-11-13T09:30:00Z" };
+  }
+
+  const fuentesDe = (lista) => lista.map((m) => ({ cn: m.cn, nombre: m.nombre }));
+  const hasta = (m) => (m.fin ? `hasta ${m.fin}` : "sin fecha de fin prevista");
+  const linea = (m) => `- ${m.nombre} (cn ${m.cn}): problema activo desde ${m.inicio}, ${hasta(m)}.`;
+
+  /** Respuesta de ejemplo según palabras clave (no es el motor real: solo imita su forma). */
+  function datosChat(q) {
+    // Trucos de prueba
+    if (q.includes("xss")) {
+      return { respuesta: "Prueba <b>negrita</b> y <img src=x onerror=alert('xss')> y <script>alert('xss')</script> https://ejemplo.com/peligro",
+        fuentes: [{ cn: "900007", nombre: "SIMULADO XSS <img src=x onerror=alert('xss')> <b>negrita</b>" }], encontrado: true };
+    }
+    if (q.includes("muchas") || q.includes("cinco")) {
+      const n = q.includes("muchas") ? 8 : 5; // el contrato real da como máximo 5: 8 es solo para probar el desplegable
+      const lista = Array.from({ length: n }, (_, i) => ({
+        cn: String(910001 + i), nombre: `SIMULADO RELLENO ${String(i + 1).padStart(2, "0")} 100 mg`,
+        inicio: "15/10/2026", fin: null, tipo: 5,
+      }));
+      return { respuesta: `Hay ${n} medicamentos con problema de suministro activo que coinciden:\n${lista.map(linea).join("\n")}`,
+        fuentes: fuentesDe(lista), encontrado: true };
+    }
+
+    // Fuera de alcance: consejo médico, dosis, etc. (la API real responde siempre la frase exacta)
+    if (/dosis|tomar|puedo|embarazo|dolor|fiebre|precio|comprar/.test(q)) return SIN_INFO;
+
+    if (q.includes("cuantos")) return { respuesta: "Ahora mismo hay 922 problemas de suministro activos.", fuentes: [], encontrado: true };
+    if (q.includes("vencid")) {
+      const v = registros[0]; // SIMULADO ACTIVO Y VENCIDO (cn 900001)
+      return { respuesta: `Hay 1 problemas activos con la fecha de fin ya pasada:\n- ${v.nombre} (cn ${v.cn}): problema activo desde 03/09/2026, hasta 05/11/2026. La fecha de fin prevista ya pasó.`,
+        fuentes: [{ cn: v.cn, nombre: v.nombre }], encontrado: true };
+    }
+
+    // Medicamento
+    let meds = null;
+    if (q.includes("ibuprofen")) meds = q.includes("cinfa") ? [IBUPROFENO[0]] : IBUPROFENO;
+    else if (q.includes("amoxicilin")) meds = AMOXICILINA;
+    else if (q.includes("paracetamol")) meds = PARACETAMOL;
+    if (!meds) return SIN_INFO;
+
+    const fuentes = fuentesDe(meds);
+    if (meds.length > 1) {
+      return { respuesta: `Sí, hay ${meds.length} medicamentos con problema de suministro activo que coinciden:\n${meds.map(linea).join("\n")}`,
+        fuentes, encontrado: true };
+    }
+    const m = meds[0];
+    let respuesta;
+    if (q.includes("desde cuando")) respuesta = `El problema de ${m.nombre} (cn ${m.cn}) empezó el ${m.inicio}.`;
+    else if (q.includes("hasta cuando")) respuesta = m.fin
+      ? `La fecha de fin prevista para ${m.nombre} (cn ${m.cn}) es ${m.fin}.`
+      : `${m.nombre} (cn ${m.cn}) no tiene fecha de fin prevista.`;
+    else if (q.includes("significa") || q.includes("tipo")) respuesta = `${m.nombre} (cn ${m.cn}): tipo de problema ${m.tipo}. Significado oficial de la AEMPS: ${TEXTOS_TIPO[m.tipo]}`;
+    else respuesta = `${m.nombre} (cn ${m.cn}) tiene un problema de suministro activo. Desde ${m.inicio} ${hasta(m)}.`;
+    return { respuesta, fuentes, encontrado: true };
+  }
+
+  /** Espera `ms` milisegundos, pero se corta con AbortError si la petición se cancela (como fetch). */
+  function pausa(ms, signal) {
+    return new Promise((resolver, rechazar) => {
+      const cancelada = () => { const e = new Error("Aborted"); e.name = "AbortError"; return e; };
+      if (signal && signal.aborted) { rechazar(cancelada()); return; }
+      const reloj = setTimeout(resolver, ms);
+      if (signal) signal.addEventListener("abort", () => { clearTimeout(reloj); rechazar(cancelada()); }, { once: true });
+    });
+  }
+
+  async function responderChat(opc) {
+    const q = sinTildes(String((opc.cuerpo && opc.cuerpo.mensaje) || ""));
+    // Lentitud para ver "Esto está tardando..." (8 s) y el corte (20 s)
+    await pausa(q.includes("muylento") ? 30000 : q.includes("lento") ? 10000 : 700, opc.signal);
+
+    if (q.includes("sinred")) throw new TypeError("Failed to fetch");
+    if (q.includes("error500")) return json(500, { detail: "Error interno del servidor" });
+    if (q.includes("error503")) return json(503, { detail: "Base de datos no disponible. Ejecuta primero la importación." });
+    if (q.includes("error422")) return json(422, { detail: [{ loc: ["body", "mensaje"], msg: "inválido", type: "string_too_short" }] });
+    if (q.includes("error413")) return json(413, { detail: "La petición es demasiado grande" });
+    if (q.includes("error429sinheader")) return json(429, { detail: "Demasiadas preguntas. Espera unos segundos e inténtalo de nuevo." });
+    if (q.includes("error429")) {
+      return new Response(JSON.stringify({ detail: "Demasiadas preguntas. Espera unos segundos e inténtalo de nuevo." }), {
+        status: 429, headers: { "Content-Type": "application/json", "Retry-After": "8" },
+      });
+    }
+    if (q.includes("formarara")) return json(200, { texto: "esto no cumple el contrato" });
+    return json(200, datosChat(q));
+  }
+
+  // Devuelve un objeto Response, igual que fetch (o lanza TypeError = "sin red").
+  // `opc` solo lo usa el chat: { metodo: "POST", cuerpo: {mensaje}, signal }
   window.AEMPS_SIMULADO = {
     registros,
-    async responder(ruta, p) {
+    async responder(ruta, p, opc) {
+      if (ruta === "/api/chat") return responderChat(opc || {});
       await new Promise((r) => setTimeout(r, 400)); // pausa para poder ver el estado "Cargando"
 
       if (ruta === "/api/salud") {
@@ -118,7 +248,9 @@
         const cn = decodeURIComponent(detalle[1]);
         if (cn === "500000") return json(500, { detail: "Error interno del servidor" });
         if (cn === "503000") return json(503, { detail: "Base de datos no disponible. Ejecuta primero la importación." });
-        const r = registros.find((x) => x.cn === cn);
+        // También existen (solo en el detalle, no en el listado) los medicamentos de ejemplo del asistente,
+        // para que "Ver detalle" desde una fuente del chat abra una ficha y no un 404
+        const r = registros.find((x) => x.cn === cn) || detalleDeEjemploChat(cn);
         return r ? json(200, conTipoTexto(r)) : json(404, { detail: `No existe ningún problema de suministro con cn ${cn}` });
       }
 
