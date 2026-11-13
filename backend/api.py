@@ -237,7 +237,9 @@ def salud(con: sqlite3.Connection = Depends(get_db)):
 
 @app.get("/api/problemas")
 def listar(
-    q: Optional[str] = Query(None, min_length=2, max_length=100),
+    # pattern: exige al menos 2 caracteres que NO sean espacios (primer y ultimo
+    # caracter reales, en posiciones distintas). Asi "  " ya no esquiva el minimo.
+    q: Optional[str] = Query(None, min_length=2, max_length=100, pattern=r"^\s*\S[\s\S]*\S[\s\S]*$"),
     estado: Literal["activo", "resuelto", "todos"] = "activo",
     tipo: Optional[int] = Query(None, ge=0, le=1000),
     ocultar_vencidos: bool = False,
