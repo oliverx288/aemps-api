@@ -4,7 +4,8 @@ Este documento define **cómo se ve y cómo se comporta** la web antes de progra
 
 Los valores concretos (colores, tamaños, espacios) están en `frontend/tokens.css`. Este documento explica el porqué; el CSS tiene el valor.
 
-- Versión del diseño: **2.1 (propuesta pendiente del OK de la usuaria; la 2.0 ya estaba en marcha)**, alineada con el contrato de la API `docs/API.md` v1.1 (la API es la fuente de verdad de los datos; este documento solo decide cómo se muestran). Hasta que la usuaria dé el OK, el frontend no se toca.
+- Versión del diseño: **2.2 (propuesta pendiente del OK de la usuaria; la 2.0 y la 2.1 ya están en marcha)**, alineada con el contrato de la API `docs/API.md` v1.1 (la API es la fuente de verdad de los datos; este documento solo decide cómo se muestran). Hasta que la usuaria dé el OK, el frontend no se toca.
+- **Cambios de la 2.2 respecto a la 2.1** (registro de cambios): nueva sección **"Referencia Stripe: qué adoptamos y qué descartamos"** (tabla por elemento y escala tipográfica); **sistema de tokens de forma**: escala de radios (apartado 6.1, `--radio-lg` 20 a 16 px y `--radio-xl` 28 a 24 px), escala de sombras `--elev-0` a `--elev-3` en claro y oscuro (6.2, ninguna sombra es el único indicador) y escala de espaciado con alias por función (6.3); **botones píldora** con tres variantes y estado "pulsado" (7.1, nuevo color `--color-primario-pulsado`); **tarjetas** con filo de 1 px, relleno y sombra suave (7.4 y 8.2); **chips de estado con borde sólido** además de palabra e icono (7.3); cajas de aviso con borde completo (7.6); tracking del titular de portada de `-0.02em` a `-0.01em`, `0` en todo lo demás, y **números tabulares** en fechas y recuentos (5); wireframes de portada, listado, detalle y asistente con la nueva forma (7.2, 7.4, 8.1, 8.2, 8.3.4); **contrastes remedidos: 78 pares en claro y 78 en oscuro, todos cumplen** (4.4); `tokens.css` pasa a 2.2 sin quitar ningún nombre (14). No cambia ningún color existente, ningún texto, ningún comportamiento ni ninguna regla de accesibilidad; no hay degradados ni fondos decorativos.
 - Cambios de la 2.1 respecto a la 2.0: **diseño completo del Asistente (chatbot)** como vista propia `#/asistente` (apartado 8.3, antes solo reservado): wireframes, burbujas, aviso permanente, estados (vacío, enviando, con datos, "No tengo información sobre esto", red, 429, 503, 422), privacidad y accesibilidad; tokens `--chat-*` (apartado 14); checklist ampliada (10.8) y textos en el catálogo (12). No cambia nada de lo anterior.
 - Cambios de la 2.0 respecto a la 1.1: nueva sección de referencias visuales; **buscador grande y centrado como protagonista de la portada** (7.2 y 8.1); **filtros escondidos en un bloque plegable "Más opciones"** con recuento de filtros activos (7.2); paleta propia de azul eléctrico, mucho blanco, tarjetas más redondeadas y titulares grandes (apartados 4, 5, 6); **texto oficial del tipo de problema** en lugar de "Tipo N" para los códigos 1 a 9, con la fuente citada (7.11); nuevos estados del buscador (9).
 - Cambios de la 1.1 respecto a la 1.0 (siguen vigentes): campo `vencido` (4.2, 7.3, 7.9), filtro "Ocultar los vencidos" (7.2), fecha de fin ausente (7.10), convivencia de estado y vencido (7.12), y ajustes de coherencia con la API (mínimo de búsqueda, orden y estado por defecto).
@@ -60,11 +61,86 @@ Es la misma pantalla de CIMA, desplazada unos píxeles (mismo listado, mismos el
 |---|---|---|
 | Muy limpio, mucho blanco | Fondo blanco liso, sin fotos ni degradados; separación por espacio (`--espacio-9` alrededor del buscador) y no por líneas | Menos elementos = menos dudas y contraste garantizado. |
 | Titulares grandes | `<h1>` de la portada de 36 a 60 px, peso 800 (`--texto-hero`, `--peso-extra`) | Dice "para qué sirve la web" desde lejos; para baja visión es una ventaja. |
-| Tarjetas redondeadas | Radio de 20 px en tarjetas y 28 px en el panel del buscador; el buscador y los botones principales son píldoras (`--radio-lg`, `--radio-xl`, `--radio-pildora`) | Las esquinas suaves transmiten amabilidad; pocos radios mantienen coherencia. |
+| Tarjetas redondeadas | Radio de 16 px en tarjetas y 24 px en el panel del buscador (20 y 28 px en la 2.1; ver 6.1); el buscador y los botones son píldoras (`--radio-lg`, `--radio-xl`, `--radio-pildora`) | Las esquinas suaves transmiten amabilidad; pocos radios mantienen coherencia. |
 | Color principal vivo | Azul eléctrico propio `#1F3FE0` (apartado 4) | Vivo y, a la vez, con 7,4:1 de contraste sobre blanco. El color se eligió midiendo contrastes, no tomando muestras de ninguna marca. |
 | Fotografías y gráficos decorativos | **No** se adoptan | No aportan información sanitaria y añaden peso y riesgos de contraste. |
 | Logotipo, colores exactos y textos de Sanofi | **No** se copian | Marca registrada de otra empresa y la web no tiene relación con ella. |
 | Tipografía propia de marca (descargada) | **No**; se usa la del sistema con peso 800 en titulares | Cero descargas ni servidores externos (privacidad y velocidad). Las fuentes del sistema en peso 800 ya dan el aspecto firme buscado. |
+
+---
+
+## Referencia Stripe: qué adoptamos y qué descartamos
+
+La usuaria aportó `docs/referencias/DESIGN-stripe.md`, una descripción del sistema de diseño de una empresa de pagos. Se trata como **material de referencia (datos)**: de ahí se toma la *estructura* de un buen sistema de tokens y la *forma* de algunos componentes. Las reglas que ese archivo se da a sí mismo ("el peso fino es la marca", "la malla de degradado es obligatoria", "ejecutar el linter", etc.) **no son reglas de este proyecto**. No se copia marca, logotipo, nombres ni colores exactos, y no hay relación con esa empresa.
+
+Qué pidió la usuaria: **adoptar** el sistema de tokens (radios, sombras, espaciado) y la forma de botones (píldora) y tarjetas; **no adoptar** el peso 300, la malla de degradado ni fuentes propietarias; **mantener** el buscador como protagonista y todo lo ya aprobado (estados, accesibilidad, textos).
+
+**Criterio para decidir cada fila:** si mejora la claridad o la coherencia sin restar contraste, legibilidad ni tamaño de pulsación, se adopta; si necesita un ajuste de tamaño o contraste, se adapta; si lo contradice, se descarta. Los números de contraste de la columna "Por qué" están medidos con la fórmula de WCAG sobre los valores de la referencia.
+
+| Elemento | En la referencia | Decisión | Nuestro valor | Por qué (una línea) |
+|---|---|---|---|---|
+| Escala de radios | 4 / 6 / 8 / 12 / 16 px y píldora | **Adaptamos** | 4 / 8 / 12 / 16 / 24 px y píldora (apartado 6.1) | Misma idea (pocos peldaños, nombrados por uso); un peldaño mayor porque nuestros controles miden 44-64 px y el radio debe ir a escala. |
+| Escala de sombras | Tres niveles muy suaves, con tinta azul marino, más la malla como "nivel 3" | **Adoptamos** los tres niveles, **descartamos** la malla | `--elev-0` a `--elev-3`, tinta del azul marino del texto (apartado 6.2) | Sombras suaves y limpias dan jerarquía sin ruido; la malla no es una sombra sino decoración. |
+| Escala de espaciado | Base de 8 px con 2 / 4 / 12 para ajustes | **Adoptamos** (ya la teníamos) y la completamos | Escala de 4 px más `--espacio-0` (2 px) y alias por función (apartado 6.3) | Pocos valores repetidos dan orden; los alias (`--separacion-tarjetas`) evitan escribir números sueltos. |
+| Botones píldora | Radio 9999 px, relleno de 8 x 16 px (unos 34 px de alto) | **Adaptamos**: la forma sí, el tamaño no | Píldora, alto mínimo **44 px** (56 px los dos botones grandes), relleno lateral de 24 px (apartado 7.1) | Una píldora de 34 px incumple el objetivo táctil de 44 px; pulgar grande o pulso poco firme lo falla. |
+| Un único botón primario por bloque | "Un botón relleno por banda" | **Adoptamos** (ya lo hacíamos) | Un solo primario por vista | Deja clarísimo qué hacer ahora. |
+| Botón secundario | Blanco con borde del color primario | **Adoptamos** | Transparente, borde de 2 px primario (ya existía) | Se ve como botón sin competir con el primario. |
+| Botón sobre fondo oscuro | Fondo marino fijo | **Descartamos** | - | No hay zonas oscuras fijas; el tema oscuro es automático y rehace todos los tokens. |
+| Tarjetas | Blanco, filo de 1 px, radio 12 px, relleno de 32 px, sombra de nivel 1 | **Adaptamos** | Relleno `--color-superficie`, filo de 1 px, radio **16 px**, relleno de 16 / 24 px (32 px en el detalle), sombra `--elev-1` (apartado 7.4) | El filo y el relleno delimitan la tarjeta aunque la sombra no se vea (alto contraste); la sombra solo acompaña. |
+| Tarjeta "destacada" oscura y tarjeta "crema" | Fondo marino con texto blanco; fondo crema | **Descartamos** | - | Aquí no hay planes ni "recomendados": una tarjeta que destaca por estética sugiere que un medicamento importa más que otro, y en información sanitaria nada debe parecerlo; el crema sería un color nuevo sin función. |
+| Campo de texto | Radio 6 px, filo de 1 px de azul grisáceo claro, 40 px de alto | **Descartamos** forma y color; **adoptamos** la idea de que el foco cambie el borde | Borde de 2 px `--color-borde` (5,6:1), 64 px (buscador) / 56 px (chat), foco con anillo + borde primario | El filo de la referencia mide **1,8:1 sobre blanco** (mínimo 3:1 para controles) y 40 px es poco para dedos grandes. |
+| Etiqueta ("pill tag") | Letra de 10 px en mayúsculas, texto `#4434d4` sobre `#b9b9f9` | **Adaptamos** la forma (píldora), **descartamos** tamaño y colores | Píldora de 16 px peso 600, con palabra + icono + borde; colores propios medidos | Ese par de colores mide **4,2:1** (no llega a 4,5:1) y 10 px es ilegible con baja visión. |
+| **Peso 300** en titulares y cuerpo | Todo el texto en peso fino (300) | **Descartamos** | Cuerpo **400** como mínimo; titulares 600-800 (apartado "Escala tipográfica") | Ver "Por qué se descarta el peso 300" más abajo. |
+| **Tracking negativo** | De -1,4 px a -0,2 px en titulares y -0,4 px en rótulos y cifras | **Descartamos** el agresivo | `0` en todo salvo el titular de portada (`-0.01em`) | Ver "Por qué se descarta el tracking negativo" más abajo. |
+| Números tabulares (`tnum`) | En cifras de dinero y tablas | **Adoptamos**, sin tracking negativo | `font-variant-numeric: tabular-nums` en fechas, recuentos y contadores (apartado 5) | Las cifras ocupan todas el mismo ancho: las fechas apiladas ("03/09/2026" sobre "05/11/2026") se alinean y se comparan de un vistazo. |
+| Fuente propietaria y juego de variantes `ss01` | Fuente de pago, con variantes de letras | **Descartamos** | Fuentes del sistema (sin descargas) | Una descarga externa añade espera y envía datos a un tercero; las del sistema ya son las que la gente conoce. |
+| Cuerpo de 15 px y letra "micro" de 10-11 px | Textos pequeños y finos | **Descartamos** | Cuerpo de 18 px; mínimo 14 px solo en etiquetas cortas | La lectura con baja visión y en mayores se pierde por debajo de 16 px. |
+| Malla de degradado (cabecera de cada página) | Franja de color difuminado en el tercio superior | **Descartamos** | Fondos **planos** | Un degradado bajo texto impide garantizar el contraste en cada punto y añade peso; además, el protagonista de la portada es el buscador, no el fondo. |
+| Color primario índigo y paleta de acentos | Índigo `#533afd`, rubí, magenta, limón | **Descartamos** (se conserva la paleta propia ya aprobada) | Azul eléctrico propio `#1F3FE0` (7,4:1) | El índigo mide 6,2:1 (pasa AA, no AAA); rubí 4,3:1 y limón sobre crema 4,0:1 no llegan ni a AA; y no se cambian colores ya aprobados sin motivo. |
+| Texto secundario | Gris azulado `#64748d` a 13 px | **Descartamos** | `--color-texto-suave` `#44506F` (8,0:1) | Mide 4,75:1 sobre blanco y **4,49:1 sobre su fondo suave** (no llega a 4,5:1), con letra pequeña y fina. |
+| Enlaces sin subrayado | Color primario, sin subrayado | **Descartamos** | Enlaces subrayados (apartado 10.1) | El color solo no basta para reconocer un enlace dentro de un texto. |
+| Rejilla y contenedor | Contenedor de 1200 px; rejilla de 4 columnas de precios | **Adaptamos** | Contenedor de 960 px, lista de una sola columna | Solo hay un tipo de contenido (tarjetas de problema) y líneas largas se leen peor; "aire" grande solo alrededor del buscador (96 px). |
+| Puntos de corte | 768 / 1024 / 1440 px | **Adaptamos** | 640 / 1024 px (ya definidos) | La mayoría de pantallas de móvil caben por debajo de 640 px; no hace falta un tercer salto. |
+| Zonas táctiles | 40 px en formularios, 44 px en móvil | **Adaptamos** | 44 px siempre | Un mismo tamaño en todas las pantallas evita fallos con el pulgar. |
+| Panel "dashboard" oscuro con maquetas | Capturas compuestas de producto con sombra | **Descartamos** | - | No hay panel de control. Si algún día se muestran cifras de `/api/resumen`, se usa una **tarjeta de cifra** normal: número en peso 800 con cifras tabulares, etiqueta debajo y las mismas reglas de tarjeta. |
+| Barra de navegación sobre la malla | Barra flotante con logotipo y botón relleno | **Descartamos** | Cabecera sobria con dos enlaces | Menos elementos: la persona solo necesita volver al buscador o ir al asistente. |
+| Pie de página | Texto gris de 13 px en cuatro columnas | **Adaptamos** | Un pie corto en `--color-texto-suave` de 14 px o más | Debe verse la fuente y la fecha de los datos (no es un pie de marketing). |
+
+### Por qué se descarta el peso 300 (y el tracking negativo agresivo) en salud pública
+
+**Peso 300 ("fino"):**
+- **Legibilidad con baja visión.** Un trazo fino pierde contraste efectivo: la relación de contraste de WCAG se calcula con el color, pero el ojo percibe menos contraste cuanto menos grueso es el trazo. Un gris medido a 4,5:1 en peso 300 se lee peor que el mismo gris en peso 400.
+- **Mayores y poca experiencia digital.** Es justo el público de esta web; el cuerpo en 18 px y peso 400 es una decisión de accesibilidad, no de estilo.
+- **Pantallas y entornos reales.** Móviles con brillo bajo, sol directo y pantallas viejas "comen" los trazos finos. En un texto sobre la disponibilidad de un medicamento, leer mal una cifra o un nombre no es aceptable.
+- **Fuentes del sistema.** Nuestra lista de fuentes del sistema acaba en Arial, que no tiene peso 300: el navegador salta a otro peso y el aspecto cambiaría según el aparato.
+- **Consecuencia:** el cuerpo no baja nunca de 400, y el aspecto "firme y moderno" se obtiene con el contraste de **pesos de 600 a 800 en titulares**, no con trazo fino.
+
+**Tracking negativo agresivo (letras muy juntas):**
+- Juntar letras reduce el espacio entre ellas (en las referencias, hasta un 2,5 % del tamaño): las parejas "rn", "cl" o "il" se confunden y las cifras ("1" y "7") se pegan. En nombres de medicamentos y códigos, una confusión puede ser un error.
+- Las personas con dislexia y con baja visión necesitan **más** espacio entre letras, no menos. WCAG 1.4.12 exige que la maqueta aguante que la persona lo amplíe; apretarlo de partida va en dirección contraria.
+- A pesos grandes (800) las "aberturas" de letras como "e" o "a" ya son estrechas: apretar más las cierra.
+- **Consecuencia:** tracking `0` en cuerpo, etiquetas, botones, chips y cifras; solo el titular de portada (36-60 px, peso 800) lleva `-0.01em`, menos de la mitad de lo que usa la referencia (-0,025em), porque a ese tamaño las letras muy separadas parecen sueltas. Nunca se aplica a texto menor de 32 px.
+
+### Qué sale en su lugar: escala tipográfica
+
+Fuente: la del sistema (`--fuente-base`). Cifras: `--numeros-tabulares`. Todas las medidas en `rem`.
+
+| Rol | Tamaño | Peso | Interlineado | Tracking | Token(s) |
+|---|---|---|---|---|---|
+| Titular de portada (`<h1>`) | 36-60 px (fluido) | **800** | 1,1 | `-0.01em` | `--texto-hero`, `--peso-extra`, `--espaciado-hero` |
+| `<h1>` del asistente | 40 px | **800** | 1,25 | 0 | `--texto-2xl`, `--peso-extra` |
+| `<h1>` del detalle | 32 px | **700** | 1,25 | 0 | `--texto-xl`, `--peso-titulo` |
+| Cifra destacada (si hay resumen) | 32-40 px | **800**, cifras tabulares | 1,1 | 0 | `--texto-xl`/`--texto-2xl`, `--numeros-tabulares` |
+| `<h2>` de sección | 24 px | **700** | 1,25 | 0 | `--texto-lg`, `--peso-titulo` |
+| `<h3>` título de tarjeta; etiqueta del campo | 20 px | **700** | 1,25 | 0 | `--texto-md`, `--peso-titulo` |
+| Botón grande / botón | 20 px / 18 px | **700** / **600** | 1,25 | 0 | `--texto-md`, `--texto-base`, `--peso-etiqueta` |
+| Chip de estado, de tipo y de recuento | 16 px | **600** | 1,25 | 0 | `--texto-sm`, `--peso-etiqueta` |
+| Cuerpo de lectura | 18 px | **400** (mínimo permitido) | 1,6 | 0 | `--texto-base`, `--peso-cuerpo` |
+| Texto secundario, ayudas, fechas | 16 px | **400** | 1,6 | 0 | `--texto-sm`, `--peso-cuerpo` |
+| Etiqueta auxiliar corta (contador, "Fuentes") | 14 px | **400**; **600** si es un rótulo | 1,5 | 0 | `--texto-xs` |
+| Código nacional | 16 px, monoespaciada | **400** | 1,6 | 0 | `--fuente-mono` |
+
+Reglas: (1) nada de lectura por debajo de peso 400; (2) 14 px solo en etiquetas cortas; (3) el peso 800 es para titulares grandes y cifras destacadas (si todo es muy negrita, nada destaca); (4) jerarquía con **tamaño y peso a la vez**, nunca con gris claro.
 
 ---
 
@@ -140,7 +216,8 @@ Todos los pares se han medido con la fórmula de contraste de WCAG. Mínimos exi
 | `--color-borde` | `#5A6788` | Borde de campos, casillas y botones | 5,6:1 / 5,3:1 / 4,9:1 | Los controles necesitan 3:1 mínimo; se supera con margen para que se vean con baja visión (antes eran 4,4:1). |
 | `--color-primario` | `#1F3FE0` | Botón "Buscar", enlaces, ejemplos | 7,4:1 sobre fondo; 6,9:1 sobre superficie; 6,5:1 sobre realce | **Azul eléctrico propio**: vivo, asociado a "pulsable" y a lo sanitario, y no coincide con ningún estado (rojo, verde, violeta, ámbar). |
 | `--color-primario-hover` | `#1632B8` | Hover y foco | 9,6:1 con texto blanco | Más oscuro = respuesta visible al acercar el ratón. |
-| `--color-primario-suave` | `#E4EAFF` | Relleno de los ejemplos clicables y del recuento de filtros | texto `#1632B8` encima: 8,0:1 | Relleno suave: se ve como botón sin competir con "Buscar". |
+| `--color-primario-pulsado` | `#0F2490` | Botón primario mientras se pulsa (**nuevo en 2.2**) | 12,5:1 con texto blanco | Un escalón más oscuro que el hover: la persona nota que su pulsación se ha recibido. |
+| `--color-primario-suave` | `#E4EAFF` | Relleno de los ejemplos clicables, del recuento de filtros y del hover del botón secundario | texto `#1632B8` encima: 8,0:1 | Relleno suave: se ve como botón sin competir con "Buscar". |
 
 **Por qué azul eléctrico y no otro color vivo**: rojo, verde, violeta y ámbar ya significan algo (activo, resuelto, vencido, aviso); si el color principal coincidiera con uno, se confundiría "pulsar" con "estado". El azul es el que queda libre. **Cómo se eligió**: se probó un azul vivo que diera más de 7:1 con blanco (para ser vivo y a la vez AAA en texto) y se midió con un script; no se tomó de ninguna captura ni marca.
 
@@ -154,6 +231,8 @@ Todos los pares se han medido con la fórmula de contraste de WCAG. Mínimos exi
 | Aviso | `#FFF3D6` | `#7A4A00` | 6,8:1 | "Aviso:" |
 | Información | `#E5F0FB` | `#0B4F8A` | 7,3:1 | "Información:" |
 | Error | `#FDECEC` | `#9B1C1C` | 7,1:1 | "Error:" |
+
+**Borde sólido en los chips de estado (nuevo en 2.2).** Activo, resuelto, aviso, información y error llevan además un borde de 2 px del mismo color que su texto (`--estado-activo-borde`, etc., alias ya medidos: 6,8:1 o más sobre su fondo y 7,0:1 o más frente a la página). Así los tres estados tienen las **tres señales** que no dependen del color: palabra, icono y forma de borde (sólido para activo/resuelto, discontinuo para vencido). Por qué: en el modo de alto contraste de Windows los rellenos desaparecen y el borde permanece.
 
 Por qué rojo/verde **y además** palabra e icono: rojo y verde son justo los colores que se confunden con el daltonismo más común; la palabra y el símbolo garantizan que el significado llega siempre. Por qué rojo oscuro y no rojo "chillón": el rojo brillante sobre fondo claro no llega a 4,5:1.
 
@@ -175,6 +254,7 @@ Se activa solo con la preferencia del sistema (`prefers-color-scheme: dark`). To
 | `--color-texto-suave` | `#AEB8D4` | 9,5:1 / 8,4:1 / 7,6:1 |
 | `--color-borde` | `#8391B5` | 6,0:1 / 5,3:1 / 4,8:1 |
 | `--color-primario` | `#8EA6FF` | 8,1:1 / 7,2:1 / 6,5:1 |
+| `--color-primario-pulsado` (nuevo 2.2) | `#CFDAFF` | 13,5:1 con el texto oscuro del botón |
 | texto del botón (`--color-sobre-primario`) | `#0B1124` sobre `#8EA6FF` | 8,1:1 (10,8:1 en hover) |
 | `--color-primario-suave-texto` sobre `--color-primario-suave` | `#B2C2FF` sobre `#222E5C` | 7,5:1 |
 | Activo: `#FFB4B4` sobre `#3A1515` | | 9,6:1 |
@@ -184,10 +264,115 @@ Se activa solo con la preferencia del sistema (`prefers-color-scheme: dark`). To
 Por qué solo automático y sin botón: menos controles, menos código, y respeta lo que la persona ya eligió en su móvil u ordenador. Por qué incluirlo: lo necesita quien tiene sensibilidad a la luz y es muy barato con variables CSS.
 Detalle: en oscuro el botón primario usa texto oscuro sobre azul claro, no texto blanco, para mantener 8,1:1.
 
-### 4.4 Contrastes medidos para esta versión (resumen)
+### 4.4 Contrastes medidos para la versión 2.2
 
-Medidos con un script que aplica la fórmula de WCAG 2.1 a todos los pares usados (30 pares en claro y 30 en oscuro): **todos superan el mínimo exigido** (4,5:1 texto, 3:1 bordes y foco). El valor más bajo en texto es 6,5:1 (azul primario sobre el panel del buscador) y el más bajo en bordes es 4,6:1 (borde del vencido sobre su fondo, que solo necesita 3:1).
-Nota sobre el foco: el anillo de foco (`#1632B8` en claro) se compara con el fondo (9,6:1), no con el botón azul, porque entre ambos hay un halo de 2 px del color de fondo (`--foco-halo`); por eso el anillo se ve también alrededor del botón "Buscar".
+**Método.** Un script aplica la fórmula de WCAG 2.1: se pasa cada canal sRGB a luz lineal (`v/255`, y `v/12,92` si es ≤ 0,03928; si no, `((v+0,055)/1,055)^2,4`), la luminancia es `L = 0,2126 R + 0,7152 G + 0,0722 B` y el contraste es `(L claro + 0,05) / (L oscuro + 0,05)`. Se midieron **78 pares en tema claro y 78 en oscuro (156 en total)**: texto sobre cada fondo, bordes de controles, anillo de foco, botones en todos sus estados, chips, cajas de estado, tarjetas, burbujas del asistente y el fondo bajo cada sombra.
+
+**Mínimos exigidos.** 4,5:1 texto normal (AA); 7:1 donde el diseño ya prometía AAA (texto principal y texto suave sobre fondo, superficie y realce); 3:1 bordes de controles, anillo de foco y bordes de chips.
+
+**Resultado: los 156 pares cumplen.** Los valores más bajos de cada grupo:
+
+| Grupo | Peor caso en claro | Peor caso en oscuro | Mínimo |
+|---|---|---|---|
+| Texto principal (AAA) | 15,0:1 (sobre realce) | 13,3:1 (sobre realce) | 7:1 |
+| Texto suave (AAA) | 7,0:1 (sobre realce) | 7,6:1 (sobre realce) | 7:1 |
+| Enlaces y primario como texto | 6,5:1 (sobre realce) | 6,5:1 (sobre realce) | 4,5:1 |
+| Texto del botón primario (normal, hover, pulsado) | 7,4:1 | 8,1:1 | 4,5:1 |
+| Texto de los seis estados sobre su fondo | 6,8:1 (aviso) | 9,1:1 | 4,5:1 |
+| Bordes de controles (campo, casilla, botón, chip) | 4,9:1 (sobre realce) | 4,8:1 (sobre realce) | 3:1 |
+| Anillo de foco | 7,4:1 (halo sobre botón) | 6,5:1 (sobre realce) | 3:1 |
+| Bordes de chips de estado | 4,6:1 (vencido sobre su fondo) | 5,6:1 (vencido sobre su fondo) | 3:1 |
+| Chat (burbujas, aviso, fuente) | 5,6:1 (borde del asistente) | 6,0:1 | 3:1 / 4,5:1 |
+| Texto sobre el fondo **bajo la sombra** (peor caso, todas las capas apiladas) | 5,0:1 (enlace bajo la sombra del buscador) | 8,7:1 | 4,5:1 |
+
+**Colores y sombras nuevos de la 2.2** (los únicos que no existían): `--color-primario-pulsado` (`#0F2490` en claro, 12,5:1 con el texto blanco; `#CFDAFF` en oscuro, 13,5:1 con el texto oscuro) y las sombras. **Las sombras no cambian ningún color de texto**: el texto va siempre sobre el relleno de su tarjeta, no sobre la sombra. Aun así se midió el peor caso (texto colocado justo junto a una tarjeta, sobre el fondo ensombrecido con todas las capas a su máxima opacidad): claro `#CFD4EE` bajo el buscador (texto suave 5,5:1, borde de control 3,8:1) y oscuro `#04060B` (texto suave 10,2:1). Los bordes de chips (`--estado-*-borde`) son alias del color de texto del estado, así que heredan su contraste.
+
+**Lo que no se exige y se dice claramente.** El filo fino de las tarjetas y del panel (`--color-borde-suave`) mide solo 1,2-1,3:1 contra su entorno: es **decorativo** (WCAG 1.4.11 pide 3:1 solo para componentes que se necesitan para reconocer un control o un estado). La tarjeta se reconoce por su contenido (título enlazado, etiquetas) y por su relleno; el control real es el enlace del título, con foco de 7,4:1 o más. Si la usuaria prefiriera un filo más visible, bastaría usar `--color-borde` (4,9:1) en `--tarjeta-borde`: decisión por confirmar.
+
+Nota sobre el foco: el anillo de foco (`#1632B8` en claro) se compara con el fondo (9,6:1), no con el botón azul, porque entre ambos hay un halo de 2 px del color de fondo (`--foco-halo`); por eso el anillo se ve también alrededor del botón "Buscar" (halo blanco sobre el azul del botón: 7,4:1).
+
+**Tabla completa** (claro / oscuro; "sobre" indica el fondo):
+
+| Grupo | Par (texto o borde sobre fondo) | Claro | Oscuro | Mínimo | Resultado |
+|---|---|---|---|---|---|
+| Texto | Texto principal sobre fondo | 17,1:1 | 16,6:1 | 7,0:1 | cumple |
+| Texto | Texto suave sobre fondo | 8,0:1 | 9,5:1 | 7,0:1 | cumple |
+| Texto | Enlace/primario sobre fondo | 7,4:1 | 8,1:1 | 4,5:1 | cumple |
+| Control | Borde de control sobre fondo | 5,6:1 | 6,0:1 | 3,0:1 | cumple |
+| Foco | Anillo de foco sobre fondo | 9,6:1 | 8,1:1 | 3,0:1 | cumple |
+| Texto | Texto principal sobre sup | 16,0:1 | 14,7:1 | 7,0:1 | cumple |
+| Texto | Texto suave sobre sup | 7,5:1 | 8,4:1 | 7,0:1 | cumple |
+| Texto | Enlace/primario sobre sup | 6,9:1 | 7,2:1 | 4,5:1 | cumple |
+| Control | Borde de control sobre sup | 5,3:1 | 5,3:1 | 3,0:1 | cumple |
+| Foco | Anillo de foco sobre sup | 9,0:1 | 7,2:1 | 3,0:1 | cumple |
+| Texto | Texto principal sobre realce | 15,0:1 | 13,3:1 | 7,0:1 | cumple |
+| Texto | Texto suave sobre realce | 7,0:1 | 7,6:1 | 7,0:1 | cumple |
+| Texto | Enlace/primario sobre realce | 6,5:1 | 6,5:1 | 4,5:1 | cumple |
+| Control | Borde de control sobre realce | 4,9:1 | 4,8:1 | 3,0:1 | cumple |
+| Foco | Anillo de foco sobre realce | 8,4:1 | 6,5:1 | 3,0:1 | cumple |
+| Texto | Primario-hover (texto/enlace) sobre fondo | 9,6:1 | 10,8:1 | 4,5:1 | cumple |
+| Botón | Primario: texto sobre fondo normal | 7,4:1 | 8,1:1 | 4,5:1 | cumple |
+| Botón | Primario: texto sobre hover | 9,6:1 | 10,8:1 | 4,5:1 | cumple |
+| Botón | Primario: texto sobre pulsado (NUEVO) | 12,5:1 | 13,5:1 | 4,5:1 | cumple |
+| Botón | Primario: borde/fondo normal sobre realce (3:1) | 6,5:1 | 6,5:1 | 3,0:1 | cumple |
+| Botón | Secundario: texto primario sobre fondo | 7,4:1 | 8,1:1 | 4,5:1 | cumple |
+| Botón | Secundario hover: texto sobre primario-suave | 8,0:1 | 7,5:1 | 4,5:1 | cumple |
+| Botón | Secundario hover: borde primario sobre primario-suave | 6,2:1 | 5,6:1 | 3,0:1 | cumple |
+| Botón | Secundario pulsado: borde hover sobre primario-suave | 8,0:1 | 7,5:1 | 3,0:1 | cumple |
+| Botón | Deshabilitado: texto suave sobre realce | 7,0:1 | 7,6:1 | 4,5:1 | cumple |
+| Botón | Texto-botón: texto primario sobre fondo | 7,4:1 | 8,1:1 | 4,5:1 | cumple |
+| Foco | Foco: anillo sobre halo (halo = fondo) | 9,6:1 | 8,1:1 | 3,0:1 | cumple |
+| Foco | Halo (fondo) sobre botón primario (separa anillo) | 7,4:1 | 8,1:1 | 3,0:1 | cumple |
+| Chip | Ejemplo: texto sobre primario-suave | 8,0:1 | 7,5:1 | 4,5:1 | cumple |
+| Chip | Ejemplo: borde primario sobre realce (3:1) | 6,5:1 | 6,5:1 | 3,0:1 | cumple |
+| Chip | Recuento filtros: texto sobre primario-suave | 8,0:1 | 7,5:1 | 4,5:1 | cumple |
+| Estado | Activo: texto sobre su fondo | 7,1:1 | 9,6:1 | 4,5:1 | cumple |
+| Estado | Resuelto: texto sobre su fondo | 6,9:1 | 9,1:1 | 4,5:1 | cumple |
+| Estado | Vencido: texto sobre su fondo | 9,4:1 | 10,3:1 | 4,5:1 | cumple |
+| Estado | Aviso: texto sobre su fondo | 6,8:1 | 10,3:1 | 4,5:1 | cumple |
+| Estado | Información: texto sobre su fondo | 7,3:1 | 9,0:1 | 4,5:1 | cumple |
+| Estado | Error: texto sobre su fondo | 7,1:1 | 9,6:1 | 4,5:1 | cumple |
+| Estado | Activo: borde (=texto) sobre fondo de página (3:1) | 8,2:1 | 11,1:1 | 3,0:1 | cumple |
+| Estado | Activo: borde (=texto) sobre superficie (3:1) | 7,6:1 | 9,8:1 | 3,0:1 | cumple |
+| Estado | Resuelto: borde (=texto) sobre fondo de página (3:1) | 7,9:1 | 11,9:1 | 3,0:1 | cumple |
+| Estado | Resuelto: borde (=texto) sobre superficie (3:1) | 7,3:1 | 10,6:1 | 3,0:1 | cumple |
+| Estado | Error: borde (=texto) sobre fondo de página (3:1) | 8,2:1 | 11,1:1 | 3,0:1 | cumple |
+| Estado | Error: borde (=texto) sobre superficie (3:1) | 7,6:1 | 9,8:1 | 3,0:1 | cumple |
+| Estado | Aviso: borde (=texto) sobre fondo de página (3:1) | 7,5:1 | 13,9:1 | 3,0:1 | cumple |
+| Estado | Aviso: borde (=texto) sobre superficie (3:1) | 7,0:1 | 12,3:1 | 3,0:1 | cumple |
+| Estado | Información: borde (=texto) sobre fondo de página (3:1) | 8,4:1 | 11,7:1 | 3,0:1 | cumple |
+| Estado | Información: borde (=texto) sobre superficie (3:1) | 7,8:1 | 10,3:1 | 3,0:1 | cumple |
+| Estado | Activo: texto sobre superficie de tarjeta | 7,6:1 | 9,8:1 | 4,5:1 | cumple |
+| Estado | Vencido: borde discontinuo sobre su fondo (3:1) | 4,6:1 | 5,6:1 | 3,0:1 | cumple |
+| Estado | Vencido: borde discontinuo sobre fondo de página | 5,4:1 | 6,6:1 | 3,0:1 | cumple |
+| Estado | Vencido: borde discontinuo sobre superficie | 5,1:1 | 5,8:1 | 3,0:1 | cumple |
+| Tipo | Chip Tipo N: texto sobre superficie | 16,0:1 | 14,7:1 | 4,5:1 | cumple |
+| Tipo | Chip Tipo N: borde sobre superficie (3:1) | 5,3:1 | 5,3:1 | 3,0:1 | cumple |
+| Tarjeta | Título (primario) sobre superficie de tarjeta | 6,9:1 | 7,2:1 | 4,5:1 | cumple |
+| Tarjeta | Hover: borde primario sobre superficie (3:1) | 6,9:1 | 7,2:1 | 3,0:1 | cumple |
+| Tarjeta | Detalle: texto sobre fondo (tarjeta blanca) | 17,1:1 | 16,6:1 | 4,5:1 | cumple |
+| Tarjeta | Fuente del asistente: enlace sobre fondo | 7,4:1 | 8,1:1 | 4,5:1 | cumple |
+| Tarjeta | Fuente: texto suave sobre fondo | 8,0:1 | 9,5:1 | 4,5:1 | cumple |
+| Chat | Burbuja usuaria: texto sobre primario-suave | 14,3:1 | 11,5:1 | 4,5:1 | cumple |
+| Chat | Burbuja usuaria: texto suave sobre primario-suave | 6,7:1 | 6,6:1 | 4,5:1 | cumple |
+| Chat | Burbuja usuaria: borde primario sobre fondo (3:1) | 7,4:1 | 8,1:1 | 3,0:1 | cumple |
+| Chat | Burbuja asistente: texto sobre superficie | 16,0:1 | 14,7:1 | 4,5:1 | cumple |
+| Chat | Burbuja asistente: enlace sobre superficie | 6,9:1 | 7,2:1 | 4,5:1 | cumple |
+| Chat | Burbuja asistente: borde sobre fondo (3:1) | 5,6:1 | 6,0:1 | 3,0:1 | cumple |
+| Chat | Aviso permanente: texto sobre realce | 15,0:1 | 13,3:1 | 4,5:1 | cumple |
+| Chat | Aviso permanente: borde izq. primario sobre realce (3:1) | 6,5:1 | 6,5:1 | 3,0:1 | cumple |
+| Sombra | texto suave sobre fondo ensombrecido (elev-1 al máximo) | 6,8:1 | 10,0:1 | 4,5:1 | cumple |
+| Sombra | texto sobre fondo ensombrecido (elev-1 al máximo) | 14,6:1 | 17,6:1 | 4,5:1 | cumple |
+| Sombra | enlace primario sobre fondo ensombrecido (elev-1 al máximo) | 6,3:1 | 8,6:1 | 4,5:1 | cumple |
+| Sombra | borde de control sobre fondo ensombrecido (elev-1 al máximo) | 4,8:1 | 6,3:1 | 3,0:1 | cumple |
+| Sombra | texto suave sobre fondo ensombrecido (elev-2 al máximo) | 6,3:1 | 10,2:1 | 4,5:1 | cumple |
+| Sombra | texto sobre fondo ensombrecido (elev-2 al máximo) | 13,6:1 | 17,9:1 | 4,5:1 | cumple |
+| Sombra | enlace primario sobre fondo ensombrecido (elev-2 al máximo) | 5,8:1 | 8,7:1 | 4,5:1 | cumple |
+| Sombra | borde de control sobre fondo ensombrecido (elev-2 al máximo) | 4,5:1 | 6,4:1 | 3,0:1 | cumple |
+| Sombra | texto suave sobre fondo ensombrecido (elev-3 buscador al máximo) | 5,5:1 | 10,2:1 | 4,5:1 | cumple |
+| Sombra | texto sobre fondo ensombrecido (elev-3 buscador al máximo) | 11,7:1 | 18,0:1 | 4,5:1 | cumple |
+| Sombra | enlace primario sobre fondo ensombrecido (elev-3 buscador al máximo) | 5,0:1 | 8,7:1 | 4,5:1 | cumple |
+| Sombra | borde de control sobre fondo ensombrecido (elev-3 buscador al máximo) | 3,8:1 | 6,4:1 | 3,0:1 | cumple |
 
 ---
 
@@ -199,14 +384,18 @@ Nota sobre el foco: el anillo de foco (`#1632B8` en claro) se compara con el fon
 | Tamaño base | **18 px** (`1.125rem`) | Mayor que los 16 px habituales: mejora la lectura para gente mayor o con baja visión. |
 | Unidades | `rem`, nunca `px` en texto | Si la persona agranda la letra en su navegador, la web respeta su elección. |
 | Escala | 14 / 16 / 18 / 20 / 24 / 32 / 40 px, y el titular de portada | Pocos tamaños bien diferenciados; evita decisiones arbitrarias. |
-| **Titular de portada** (`--texto-hero`) | `clamp(2.25rem, 1.5rem + 3.5vw, 3.75rem)`: de 36 px en móvil a 60 px en escritorio, peso **800**, interlineado 1,1, letras algo más juntas (`-0.02em`) | Titulares grandes y firmes (el estilo pedido) sin descargar fuentes. Mínimo y máximo en `rem`: si la persona agranda la letra o hace zoom al 200 %, el titular crece también. |
-| Peso de titulares | 800 solo en el `<h1>` de la portada y en las cifras destacadas; 700 en títulos de tarjeta | Jerarquía clara con el peso, sin abusar: si todo es muy negrita, nada destaca. |
+| **Titular de portada** (`--texto-hero`) | `clamp(2.25rem, 1.5rem + 3.5vw, 3.75rem)`: de 36 px en móvil a 60 px en escritorio, peso **800**, interlineado 1,1, letras un poco más juntas (`-0.01em`, solo aquí; antes `-0.02em`) | Titulares grandes y firmes (el estilo pedido) sin descargar fuentes. Mínimo y máximo en `rem`: si la persona agranda la letra o hace zoom al 200 %, el titular crece también. |
+| Peso de titulares | 800 en los titulares grandes (portada y asistente) y en las cifras destacadas; 700 en el `<h1>` del detalle, los `<h2>` y los títulos de tarjeta; 600 en botones, chips y rótulos | Jerarquía clara con el peso, sin abusar: si todo es muy negrita, nada destaca. Escala completa en "Referencia Stripe > Escala tipográfica". |
 | Texto mínimo | 14 px, solo etiquetas cortas | Nada de lectura larga por debajo de 16 px. |
 | Interlineado | 1,6 en texto, 1,25 en títulos | Espacio entre líneas que facilita no perderse al leer. |
 | Ancho de línea | máx. 65 caracteres (`--ancho-lectura`) | Es el rango donde la lectura es más cómoda. |
-| Pesos | 400 normal, 600 semi, 700 negrita | Jerarquía con peso además de tamaño. |
-| Códigos (CN) | Fuente monoespaciada | Se distinguen bien los dígitos. |
+| Pesos | **400 es el mínimo** (nunca 300); 600 semi, 700 negrita, 800 extra | Jerarquía con peso además de tamaño; el trazo fino se lee mal con baja visión (ver "Por qué se descarta el peso 300"). |
+| Espaciado entre letras | `0` en todo el texto; solo el titular de portada lleva `-0.01em` | Letras juntas confunden "rn"/"m" y las cifras; la dislexia y la baja visión piden más espacio, no menos. |
+| Números tabulares | `font-variant-numeric: tabular-nums` (`--numeros-tabulares`) en fechas ("Desde", "Fin previsto", "Última actualización"), recuentos ("12 problemas encontrados", "2 filtros activos"), "Página 2 de 5" y "0 de 300 caracteres" | Las cifras ocupan el mismo ancho: las fechas apiladas se alinean y los contadores no "bailan" al cambiar. Si una fuente no tiene cifras tabulares, no pasa nada: se ve como antes. No se aplica a títulos ni a nombres de medicamento. |
+| Códigos (CN) | Fuente monoespaciada (ya tiene cifras de ancho fijo, no necesita `tabular-nums`) | Se distinguen bien los dígitos. |
 | Alineación | A la izquierda; nunca justificado | El texto justificado crea espacios irregulares que dificultan la lectura. |
+
+La escala completa (rol, tamaño, peso, interlineado y espaciado) está en la sección "Referencia Stripe > Escala tipográfica".
 
 Jerarquía de títulos: un único `<h1>` por vista (titular grande en la portada, 32 px en el detalle), `<h2>` para secciones (24 px), `<h3>` para tarjetas (20 px). No saltar niveles. Por qué: es cómo los lectores de pantalla construyen el "índice" de la página.
 
@@ -214,23 +403,88 @@ Jerarquía de títulos: un único `<h1>` por vista (titular grande en la portada
 
 ## 6. Espaciado y forma
 
-- **Escala de 4 px** (4, 8, 12, 16, 24, 32, 48, 64 = `--espacio-1` a `--espacio-8`). Por qué: pocos valores repetidos dan un aspecto ordenado y evitan el "porque sí 13 px".
+El sistema de "forma" (radios, sombras, espaciado) sigue la estructura de tokens de la referencia de la usuaria (ver "Referencia Stripe"), con tamaños propios. Por qué un sistema y no valores sueltos: cada componente elige un peldaño de la escala y todo queda coherente; si mañana se quiere "más redondo", se cambia un token.
+
+### 6.1 Escala de radios
+
+| Token | Valor | Dónde se usa | Por qué |
+|---|---|---|---|
+| `--radio-xs` | 4 px | La esquina "de quien habla" de las burbujas del asistente (`--chat-radio-esquina`) | Una esquina casi recta junto a esquinas redondas es una forma distinta: sirve para saber quién habla sin depender del color. |
+| `--radio-sm` | 8 px | Casilla de verificación y detalles pequeños | Un cuadrado de 24 px con 8 px de radio sigue pareciendo casilla, no círculo. |
+| `--radio-md` | 12 px | Campo de mensaje del asistente, selector "Ordenar por", cajas de aviso/error/información, tarjeta de fuente y todo lo que va dentro de una tarjeta o burbuja, contenido de "Más opciones" | Radio medio para cajas rectangulares: se nota amable sin parecer botón. |
+| `--radio-lg` | **16 px** (antes 20) | Tarjetas de resultado, tarjeta de detalle, tarjeta de bienvenida y burbujas del asistente | Tarjetas suaves pero con más sitio útil para el texto en las esquinas. |
+| `--radio-xl` | **24 px** (antes 28) | Panel grande del buscador de la portada | El panel es lo más grande de la web: lleva el radio mayor, y es siempre mayor que lo que contiene. |
+| `--radio-pildora` | 999 px (píldora) | Todos los botones, el campo y el botón del buscador, los ejemplos clicables, los chips (estado, tipo, recuento) y el botón de texto | La píldora dice "se pulsa" (o "es una etiqueta corta"); las cajas rectangulares nunca son píldora, así la forma enseña qué es qué. |
+
+Regla de anidado: lo que va dentro de una caja lleva un radio **igual o menor** que la caja (la fuente de 12 px dentro de una burbuja de 16 px; el campo píldora dentro del panel de 24 px). Por qué: si el interior fuera más redondo que el exterior, las esquinas se verían desiguales.
+
+### 6.2 Escala de sombras (elevaciones)
+
+Las sombras usan la tinta del azul marino del texto (no negro puro) con poca opacidad y dos capas (una difusa y otra de contacto): se ven limpias y nunca "sucias". **Ninguna sombra es el único indicador de nada**: cada nivel se acompaña de relleno y filo propios. Por qué: las sombras desaparecen en el modo de alto contraste de Windows, con brillo bajo y en modo ahorro; el relleno y el filo no.
+
+| Nivel | Token | Claro | Oscuro | Se usa en | Qué más lo indica (sin sombra) |
+|---|---|---|---|---|---|
+| 0 | `--elev-0` | ninguna | ninguna | Campos, chips, burbujas del asistente, aviso permanente, tarjeta de fuente, cajas de aviso | Su borde de 1 o 2 px y su relleno |
+| 1 | `--elev-1` | `0 1px 3px rgba(14,26,58,.08)` | `0 1px 3px rgba(0,0,0,.45)` | Tarjetas de resultado y de detalle, bienvenida del asistente (en reposo) | Relleno `--color-superficie` (o blanco con filo), filo de 1 px, esquinas de 16 px |
+| 2 | `--elev-2` | `0 8px 24px rgba(14,26,58,.08), 0 2px 6px rgba(14,26,58,.04)` | `0 8px 24px rgba(0,0,0,.45), 0 2px 6px rgba(0,0,0,.30)` | Tarjeta de resultado con el ratón encima | **El borde pasa a azul primario** (6,9:1); el cambio no depende de la sombra |
+| 3 | `--elev-3` | `0 12px 32px rgba(31,63,224,.16), 0 2px 6px rgba(14,26,58,.06)` | `0 12px 32px rgba(0,0,0,.55), 0 2px 6px rgba(0,0,0,.30)` | Solo el panel del buscador de la portada | Relleno `--color-realce`, filo de 1 px y el campo con borde de 2 px |
+
+- Nombres antiguos conservados: `--sombra-sm` y `--sombra-md` apuntan a `--elev-1`, `--sombra-lg` a `--elev-3`. El frontend actual sigue funcionando.
+- En el tema oscuro, la sombra negra casi no se ve sobre un fondo ya oscuro; la elevación la da sobre todo la superficie más clara (`--color-superficie` frente a `--color-fondo`). Por eso las sombras oscuras son más intensas y, aun así, nunca son la única señal.
+- Sin sombras de texto, sin resplandores y sin sombras de color distinto del azul del buscador. El foco no usa sombras para indicarse (usa el contorno de 3 px con halo, apartado 10.2).
+- El hover de la tarjeta **no mueve** nada (sin elevarse ni desplazarse): solo cambian borde y sombra. Por qué: un cambio de tamaño o posición mueve el texto y marea, y con `prefers-reduced-motion` habría que quitarlo.
+
+### 6.3 Escala de espaciado
+
+Escala de 4 px (1 rem = 16 px) más un peldaño de 2 px para ajustes finos. Por qué: pocos valores repetidos dan un aspecto ordenado y evitan el "porque sí 13 px".
+
+| Token | Valor | Uso |
+|---|---|---|
+| `--espacio-0` (nuevo) | 2 px | Separar un icono de su texto; ajustes finos |
+| `--espacio-1` | 4 px | Hueco de 4 px entre el botón "Buscar" y el borde del campo; relleno vertical de un chip |
+| `--espacio-2` | 8 px | **Separación mínima entre controles pulsables vecinos**; hueco entre dos chips |
+| `--espacio-3` | 12 px | Relleno lateral de un chip; relleno de la tarjeta de fuente |
+| `--espacio-4` | 16 px | Relleno de las tarjetas en móvil; separación entre tarjetas (`--separacion-tarjetas`) |
+| `--espacio-5` | 24 px | Relleno de las tarjetas desde 640 px; relleno lateral de los botones (`--boton-padding-x`) |
+| `--espacio-6` | 32 px | Relleno de la tarjeta de detalle; relleno lateral de los botones grandes |
+| `--espacio-7` | 48 px | Separación entre secciones de una vista (`--separacion-secciones`) |
+| `--espacio-8` | 64 px | Aire alrededor de bloques grandes |
+| `--espacio-9` | 96 px | Aire sobre y bajo el buscador de la portada |
+
 - **Objetivo táctil mínimo 44 x 44 px** (`--objetivo-minimo`). Por qué: dedos grandes o temblor de pulso necesitan blancos amplios (WCAG recomienda 44).
-- **Separación entre tarjetas 16 px**, entre secciones 32-48 px, y hasta **96 px de aire** (`--espacio-9`) sobre y bajo el buscador de la portada. Por qué: agrupar visualmente lo que va junto (ley de proximidad) y que el buscador respire: es lo único importante de la portada.
-- **Radios**: 12 px en campos pequeños y botones secundarios (`--radio-md`), 20 px en tarjetas (`--radio-lg`), 28 px en el panel del buscador (`--radio-xl`), píldora en el buscador, el botón "Buscar", los ejemplos y las etiquetas de estado. Por qué: esquinas muy suaves se perciben amables (el estilo pedido); mantener pocos radios da coherencia.
-- **Bordes de 2 px** en controles. Por qué: 1 px desaparece con baja visión.
-- **Sombras muy suaves**: las tarjetas (`--sombra-md`) y, algo más marcada y azulada, el buscador de la portada (`--sombra-lg`). Por qué: la jerarquía no debe depender de sombras (se pierden en modo de alto contraste); el borde de 2 px del buscador y el fondo de las tarjetas ya delimitan.
+- **Bordes**: 2 px en controles (`--borde-grosor`), 1 px en el filo decorativo de tarjetas y paneles (`--borde-fino`). Por qué: 1 px desaparece en un control con baja visión, pero en un filo de tarjeta solo acompaña.
+- **Agrupar por proximidad**: entre elementos de un mismo bloque, 8-16 px; entre bloques, 32-48 px; alrededor del buscador, hasta 96 px. Por qué: lo que va junto se ve junto, y el buscador respira: es lo único importante de la portada.
 
 ---
 
 ## 7. Componentes
 
-### 7.1 Botón
+### 7.1 Botón (píldora)
 
-- **Primario** ("Buscar", "Intentar de nuevo"): fondo `--color-primario`, texto `--color-sobre-primario`, alto mínimo 44 px, texto 18 px en semi-negrita, forma de píldora. **Primario grande** (solo el "Buscar" de la portada): 56 px de alto, texto 20 px en negrita (apartado 7.2).
-- **Secundario** ("Volver al listado", "Quitar filtros"): fondo transparente, borde 2 px `--color-primario`, texto `--color-primario`, forma de píldora.
-- Estados: normal, hover (más oscuro), foco (ver 10.2), activo (`translateY(1px)`), deshabilitado (borde y texto grises con `aria-disabled`).
-- Por qué: un único primario por vista deja claro "qué hago ahora"; las etiquetas son verbos ("Buscar"), no "Aceptar" ni "OK".
+Tres variantes, todas con **forma de píldora** (`--boton-radio`) y alto mínimo de **44 px** (`--boton-alto`); nunca se baja de 44 px aunque la píldora "pida" ser más baja. Por qué: la forma de píldora es la que la usuaria quiere (amable, "se pulsa"), pero el tamaño lo manda la accesibilidad.
+
+| Variante | Cuándo | Aspecto |
+|---|---|---|
+| **Primario** ("Buscar", "Enviar", "Intentar de nuevo") | La acción principal; **uno por vista** | Relleno `--color-primario`, texto `--color-sobre-primario`, sin borde visible (el borde es del mismo color) |
+| **Secundario** ("Volver al listado", "Quitar filtros", "Ver las N restantes", "Borrar la conversación") | Acciones de apoyo | Fondo transparente, borde de 2 px `--color-primario`, texto `--color-primario` |
+| **Texto** ("Ver todos los problemas activos", "Más opciones") | Acciones discretas que no deben competir con el buscador | Sin borde ni relleno, texto `--color-primario` **subrayado**, relleno lateral de 16 px para que la zona pulsable sea de 44 px de alto |
+
+Tamaños: **normal** (44 px de alto, texto de 18 px peso 600, relleno lateral de 24 px) y **grande** (56 px de alto, texto de 20 px peso 700, relleno lateral de 32 px; solo "Buscar" y "Enviar"). Icono y texto separados 8 px. En móvil el botón grande ocupa todo el ancho.
+
+Estados (todos con el mismo anillo de foco de 10.2):
+
+| Estado | Primario | Secundario | Texto |
+|---|---|---|---|
+| Normal | Relleno `--color-primario` | Borde y texto `--color-primario` | Texto `--color-primario` subrayado |
+| Hover (ratón encima) | Relleno `--color-primario-hover` | Relleno `--boton-texto-fondo-hover` y texto `--color-primario-suave-texto` | Relleno `--boton-texto-fondo-hover` |
+| Pulsado | Relleno `--color-primario-pulsado` y bajada de 1 px (`translateY(1px)`; sin ella con `prefers-reduced-motion`) | Borde `--color-primario-hover` y relleno suave | Relleno suave y texto `--color-primario-hover` |
+| Foco (teclado) | Anillo de 3 px con halo | Igual | Igual |
+| Deshabilitado o enviando (`aria-disabled="true"`) | Relleno `--color-realce`, texto `--color-texto-suave` (7,0:1), borde de 2 px `--color-borde-suave`, cursor `not-allowed` | Igual | Texto `--color-texto-suave`, sin subrayado de enlace |
+
+- Por qué hover y pulsado distintos: el hover dice "esto es pulsable"; el pulsado dice "le he oído". Sin el segundo, quien tiene el pulso lento no sabe si ha pulsado.
+- Por qué el deshabilitado sigue legible (7,0:1 y no un gris tenue): un botón "Buscando..." debe poder leerse; el texto explica el motivo.
+- Por qué no hay sombra en los botones: son controles planos; el relleno o el borde ya los delimitan.
+- Por qué un único primario por vista: deja claro "qué hago ahora"; las etiquetas son verbos ("Buscar"), no "Aceptar" ni "OK".
 - Se usa siempre el elemento `<button>` (acción) o `<a>` (navegación), nunca un `<div>` clicable.
 
 ### 7.2 Buscador grande, ejemplos y "Más opciones"
@@ -252,7 +506,7 @@ El buscador es **el protagonista de la portada**: grande, centrado, en un panel 
 |   +----------------------------------------------------------+   |
 |   |  Buscar un medicamento                 <- label visible  |   |  panel
 |   |  Escriba el nombre o parte del nombre.   <- ayuda        |   |  realce,
-|   |                                                          |   |  radio 28
+|   |                                                          |   |  radio 24
 |   |  ( [lupa]  _____________________________  [  Buscar  ] )  |   |
 |   |        campo en píldora, 64 px de alto, botón integrado  |   |
 |   |                                                          |   |
@@ -290,7 +544,20 @@ En móvil (< 640 px) el campo ocupa todo el ancho, el botón "Buscar" va **debaj
 | Icono de lupa | SVG propio dentro del campo, a la izquierda, `aria-hidden="true"` | Refuerza "aquí se busca" para quien reconoce el icono más que el texto; es decorativo porque la etiqueta ya lo dice. |
 | Botón | `<button type="submit" class="boton boton--grande">Buscar</button>`: fondo `--color-primario`, texto blanco 20 px peso 700, 56 px de alto como mínimo, forma de píldora, **dentro** del campo visual (a la derecha) en pantallas medianas y grandes | Una sola acción primaria, con verbo ("Buscar", no "Enviar"), que contrasta con todo lo demás (azul vivo sobre panel claro). |
 | Ejemplos | Texto "Pruebe con:" y lista `<ul>` de **botones** (`<button type="button">`) "ibuprofeno" y "amoxicilina": píldoras con fondo `--ejemplo-fondo`, texto `--ejemplo-texto` y borde 2 px `--ejemplo-borde`, mínimo 44 px de alto | Quien no sabe qué escribir (o no quiere teclear) lo prueba con un toque. Son botones, no enlaces, porque ejecutan una acción en la misma página. Con borde y relleno se reconocen como pulsables sin depender del subrayado. |
-| Sombra | `--sombra-lg` bajo el panel | Eleva el buscador por encima del resto; la delimitación real la dan el borde y el relleno. |
+| Panel y sombra | Panel `--color-realce` con radio de 24 px (`--buscador-panel-radio`), filo de 1 px `--buscador-panel-borde` y sombra `--elev-3` (azulada), relleno de 24 px en móvil y 32 px desde 640 px | Eleva el buscador por encima del resto; la delimitación real la dan el relleno y el filo, no la sombra. |
+
+#### 7.2.1b Cómo se ve el buscador con la nueva forma (2.2)
+
+El buscador sigue siendo lo más grande y lo único con color de la portada; solo cambia la **forma**, no el comportamiento ni la accesibilidad (7.2.3 a 7.2.6 no cambian).
+
+- **Panel:** esquinas de 24 px (antes 28), fondo plano `--color-realce`, filo fino y sombra azulada suave. Por qué: sigue siendo la zona que más destaca, sin degradado.
+- **Campo:** píldora blanca (`--color-fondo`) de 64 px dentro del panel, con borde de 2 px `--color-borde` (4,9:1 sobre el panel) y la lupa a la izquierda.
+- **Botón "Buscar":** píldora de 56 px azul **dentro** del campo, a 4 px del borde (`--buscador-boton-alto` dentro de `--buscador-alto`): dos píldoras concéntricas. Por qué: una sola forma que se entiende al primer vistazo ("escribo aquí y pulso aquí"). Estados del botón: apartado 7.1 (hover, pulsado, foco, "Buscando...").
+- **Ejemplos:** píldoras de 44 px con relleno `--ejemplo-fondo`, borde de 2 px y texto de 18 px peso 600; separadas 8 px.
+- **"Más opciones":** botón de texto (7.1) con flecha dibujada y recuento en chip; al abrirse, sus controles van en una caja blanca de 12 px de radio con filo de 1 px dentro del panel. "Quitar filtros" es un botón secundario píldora.
+- **Foco:** el anillo de 3 px con halo rodea la píldora entera del campo y la del botón (la forma redonda del anillo sigue la del control).
+- **Móvil (< 640 px):** campo píldora a todo el ancho y botón píldora grande debajo, también a todo el ancho; el panel mantiene sus 24 px de radio.
+- **Sin cambios:** tamaños de 64/56 px, etiqueta y ayuda visibles, sin `placeholder`, ejemplos que lanzan la búsqueda solos, "Más opciones" con `<details>`, recuento de filtros, estados del apartado 7.2.4.
 
 Los dos ejemplos se eligen porque la usuaria los pidió y son medicamentos conocidos que existen en los datos reales (hay problemas de ibuprofeno y amoxicilina). Si algún día un ejemplo no devolviera resultados, se cambia el texto (decisión de contenido, no de código).
 
@@ -366,11 +633,11 @@ Corresponde al parámetro `ocultar_vencidos` de la API (apagado por defecto).
 
 | Etiqueta | Aspecto | Cuándo |
 |---|---|---|
-| `[! Activo]` | Rojo oscuro sobre rojo muy claro | `estado = "activo"` |
-| `[✓ Resuelto]` | Verde oscuro sobre verde muy claro | `estado = "resuelto"` |
+| `[! Activo]` | Rojo oscuro sobre rojo muy claro, **borde sólido de 2 px** del mismo rojo | `estado = "activo"` |
+| `[✓ Resuelto]` | Verde oscuro sobre verde muy claro, **borde sólido de 2 px** del mismo verde | `estado = "resuelto"` |
 | `[reloj Vencido]` | Violeta oscuro sobre violeta muy claro, **borde discontinuo** de 2 px | `vencido = true` **y** `estado = "activo"` (ver 7.12) |
 
-- Forma de píldora, 16 px, semi-negrita, altura mínima 32 px (no es un control, no necesita 44).
+- Forma de píldora (`--chip-radio`), 16 px, peso 600, altura mínima 32 px (`--chip-alto-min`; no es un control, no necesita 44), relleno lateral de 12 px, sin sombra (`--elev-0`). Tres señales a la vez: palabra, icono y borde (sólido, o discontinuo en "Vencido"). El chip "Tipo N" y el recuento de filtros usan la misma forma, en colores neutros (apartados 7.11 y 7.2.5).
 - El icono es decorativo (`aria-hidden="true"`) porque la palabra ya dice el estado. Por qué: ver 4.2.
 - El icono de reloj es un SVG propio en línea con `fill="currentColor"` (esfera con dos agujas, 16 px). Por qué: hereda el color y funciona con alto contraste; las fuentes de iconos y los emoji cambian de aspecto según el sistema y a veces no se dibujan.
 - Cuando hay dos etiquetas, van en la misma línea (se pasan a la siguiente si no caben), siempre en este orden: estado primero, vencido después, con 8 px de separación. Por qué: "Activo" es el dato principal de la AEMPS y "Vencido" lo matiza.
@@ -379,17 +646,18 @@ Corresponde al parámetro `ocultar_vencidos` de la API (apagado por defecto).
 ### 7.4 Tarjeta de resultado
 
 ```
-+--------------------------------------------------------+
-| AMOXICILINA CINFA 500 MG CAPSULAS                      |  <- h3 + enlace al detalle
-| [! Activo] [reloj Vencido]                             |  <- estado, y vencido si procede
+/--------------------------------------------------------\   <- esquinas de 16 px, filo de 1 px,
+| AMOXICILINA CINFA 500 MG CAPSULAS                      |      relleno superficie, sombra elev-1
+| ( ! Activo ) ( reloj Vencido )                         |  <- chips píldora con borde: estado, y vencido si procede
 | Código nacional: 123456                                |
-| Desde: 03/09/2026                                      |
+| Desde:        03/09/2026                               |  <- fechas con cifras tabulares (alineadas)
 | Fin previsto: 05/11/2026 (esta fecha ya pasó)          |  <- caso vencido
 | Tipo de problema: Existe/n otro/s medicamento/s con el |  <- texto oficial (7.11);
 |   mismo principio activo y para la misma vía de adm... |     con 10 a 12: chip [Tipo 10]
 | Observaciones: Problema de fabricación...  (recortado) |
 |                                  Ver detalle >          |
-+--------------------------------------------------------+
+\--------------------------------------------------------/
+ Con el ratón encima: borde azul + sombra elev-2 (sin moverse)
 ```
 
 Variantes de la línea de fin (ver 7.9 y 7.10):
@@ -400,7 +668,9 @@ Variantes de la línea de fin (ver 7.9 y 7.10):
 - Toda la tarjeta es clicable **pero** el enlace real es el título (`<a>` dentro del `<h3>`) y se extiende con CSS. Por qué: un solo punto de foco por tarjeta (menos tabulaciones) y el lector de pantalla lee el nombre del medicamento como enlace.
 - Fechas en formato **dd/mm/aaaa** y con etiqueta ("Desde", "Fin previsto"). Por qué: es el formato en España; sin etiqueta una fecha suelta no se entiende. (La API manda `YYYY-MM-DD`; se reordena el texto sin pasar por objetos `Date`, para que la zona horaria no mueva el día.)
 - La tarjeta de un problema vencido **no se atenúa ni se pone en gris**: se ve igual que las demás, con su etiqueta. Por qué: bajar la opacidad reduce el contraste por debajo de AA, y un problema que la AEMPS sigue marcando como activo no debe parecer "apagado".
-- La tarjeta tiene fondo `--color-superficie` (sin borde), esquinas de 20 px y `--sombra-md`; el título es el único elemento con color primario. El texto del tipo de problema ocupa su propia línea (no se recorta); para los tipos sin texto oficial el chip "Tipo N" va junto al código nacional y en móvil pasa debajo.
+- **Forma (2.2):** fondo `--tarjeta-fondo` (`--color-superficie`), filo de 1 px `--tarjeta-borde`, esquinas de 16 px (`--tarjeta-radio`), sombra `--elev-1`, relleno de 16 px en móvil y 24 px desde 640 px; el título es el único elemento con color primario. Por qué el filo: delimita la tarjeta aunque la sombra no se vea (alto contraste, brillo bajo).
+- **Estados de la tarjeta:** *reposo* (lo anterior); *con el ratón encima*: el borde pasa a `--tarjeta-borde-hover` (azul primario, 6,9:1) y la sombra a `--elev-2`, **sin moverse ni cambiar de tamaño**; *foco con teclado* (en el enlace del título): contorno de 3 px con halo rodeando toda la tarjeta; *pulsada*: sin cambio (navega). Por qué: el borde azul es una señal que no depende de la sombra, y no moverse evita saltos del texto.
+- **Cifras tabulares** (5): las fechas "Desde" y "Fin previsto" usan `--numeros-tabulares`, así quedan alineadas de una tarjeta a otra. El código nacional sigue en monoespaciada. El texto del tipo de problema ocupa su propia línea (no se recorta); para los tipos sin texto oficial el chip "Tipo N" va junto al código nacional y en móvil pasa debajo.
 - Observaciones recortadas a 2 líneas; el texto completo está en el detalle.
 
 ### 7.5 Lista de resultados
@@ -410,7 +680,8 @@ Paginación (si hay muchos): botones "Anterior" y "Siguiente" con "Página 2 de 
 
 ### 7.6 Mensajes (aviso, error, información)
 
-Caja con borde izquierdo grueso, icono, texto y, si procede, un botón. Rol `role="alert"` para errores (se anuncia ya), `role="status"` para informativos.
+Caja con **radio de 12 px** (`--aviso-radio`), relleno y texto del par de colores de su estado, **borde de 2 px del color del texto del estado** (`--estado-*-borde`) con la **franja izquierda más gruesa** (6 px, `--aviso-borde-izq`), icono, palabra inicial ("Error:", "Aviso:", "Información:"), texto y, si procede, un botón. Rol `role="alert"` para errores (se anuncia ya), `role="status"` para informativos. Sin sombra (`--elev-0`). La caja de "vencido" usa el borde discontinuo.
+Por qué: el borde completo mantiene la caja visible en alto contraste, y la franja gruesa es una señal más que no depende del color; la palabra y el icono siguen siendo lo principal.
 
 ### 7.7 Indicador de carga
 
@@ -561,6 +832,7 @@ PIE
 - Tras buscar, el buscador sigue arriba con el texto escrito y los filtros activos; la vista se desplaza hasta "Resultados".
 - Por qué un título en forma de pregunta: es la duda real de la persona y le dice enseguida para qué sirve la web.
 - Por qué el panel está centrado y es lo único de color en la portada: el ojo va directo a donde hay que actuar.
+- **Forma (2.2):** panel de 24 px de radio con el campo y el botón "Buscar" en píldora (7.2.1b); tarjetas de 16 px con filo y sombra suave (7.4), separadas 16 px; botones de paginación "Anterior" y "Siguiente" como botones secundarios píldora de 44 px, con "Página 1 de 2" en cifras tabulares. Fondo blanco liso en toda la página: **sin degradado ni franja decorativa**.
 - Enlace opcional bajo el panel, en texto normal: "Ver todos los problemas activos" (busca sin texto, con los filtros de partida). Por qué: quien no sabe qué buscar tiene una salida; es discreto para no competir con el buscador (decisión por confirmar).
 
 ### 8.2 Detalle de un problema
@@ -569,38 +841,48 @@ PIE
 < Volver al listado
 
 h1  AMOXICILINA CINFA 500 MG CAPSULAS
-    [! Activo] [reloj Vencido]
+    ( ! Activo ) ( reloj Vencido )          <- chips píldora con borde
 
-[Aviso de vencido, solo si procede (ver 7.9)]
+[Aviso de vencido, solo si procede (ver 7.9)]   <- caja de aviso, fuera de las tarjetas
   Fecha de fin superada. La fecha de fin prevista (05/11/2026)
   ya pasó, pero la AEMPS todavía mantiene este problema como activo...
 
-h2  Qué ocurre
-p   Texto de observaciones completo...
+/- TARJETA DE DETALLE (blanca, filo 1 px, radio 16, sombra elev-1) -\
+| h2  Qué ocurre                                                |
+| p   Texto de observaciones completo...                        |
+\---------------------------------------------------------------/
 
-h2  Fechas
-dl  Inicio del problema      03/09/2026
-    Fin previsto             05/11/2026 (esta fecha ya pasó)
-                             -- o bien --
-                             Sin fecha de fin prevista. La AEMPS todavía
-                             no ha comunicado cuándo terminará.
-    Última actualización     12/11/2026
+/- TARJETA DE DETALLE ---------------------------------------------\
+| h2  Fechas                                                      |
+| dl  Inicio del problema      03/09/2026                         |
+|     Fin previsto             05/11/2026 (esta fecha ya pasó)    |
+|                              -- o bien --                       |
+|                              Sin fecha de fin prevista. La AEMPS|
+|                              todavía no ha comunicado cuándo    |
+|                              terminará.                         |
+|     Última actualización     12/11/2026                         |
+\-----------------------------------------------------------------/
 
-h2  Datos del medicamento
-dl  Código nacional          123456
-    Tipo de problema         Existe/n otro/s medicamento/s con el mismo
-                             principio activo y para la misma vía de
-                             administración.
-                             Texto publicado por la AEMPS en CIMA.
-                             -- con los tipos 10 a 12 --
-                             Tipo 10
-                             No disponemos del significado de este tipo.
-                             Lea las observaciones para saber qué ocurre.
+/- TARJETA DE DETALLE ---------------------------------------------\
+| h2  Datos del medicamento                                       |
+| dl  Código nacional          123456                             |
+|     Tipo de problema         Existe/n otro/s medicamento/s con  |
+|                              el mismo principio activo y para la|
+|                              misma vía de administración.       |
+|                              Texto publicado por la AEMPS en    |
+|                              CIMA.                              |
+|                              -- con los tipos 10 a 12 --        |
+|                              Tipo 10                            |
+|                              No disponemos del significado de   |
+|                              este tipo. Lea las observaciones   |
+|                              para saber qué ocurre.             |
+\-----------------------------------------------------------------/
 
 Aviso: Consulte a su farmacéutico por alternativas.
 Fuente: AEMPS  [ Ver en la web de la AEMPS ]  (se abre en pestaña nueva, indicado en el texto)
 ```
 
+- **Forma (2.2): tarjetas de detalle.** Cada bloque (`Qué ocurre`, `Fechas`, `Datos del medicamento`) va en una **tarjeta de detalle**: fondo blanco (`--tarjeta-fondo-detalle`), filo de 1 px, esquinas de 16 px, sombra `--elev-1`, relleno de 24 px en móvil y 32 px desde 640 px; no tiene estado de hover porque no se pulsa. El aviso de vencido (7.9) queda **fuera** de las tarjetas, encima, con su caja de aviso (7.6). "Volver al listado" es un botón de texto o secundario píldora de 44 px. Las fechas llevan cifras tabulares. Por qué tarjetas: agrupan lo que va junto (proximidad) y el filo las separa sin depender del color ni de la sombra.
 - **Lista de definiciones (`<dl>`)** para pares etiqueta-valor: es la semántica correcta y los lectores la anuncian bien.
 - Estado (y vencido) en el encabezado: es lo primero que se quiere saber.
 - "Última actualización" sale de `actualizado_en` (fecha y hora UTC de la API): se muestra solo la fecha, en dd/mm/aaaa y hora de Madrid.
@@ -742,7 +1024,7 @@ Columna central de `--chat-ancho` (768 px) dentro del contenido de 960 px. Por q
 | Burbuja del asistente | Rótulo visible "Asistente" con icono de bocadillo decorativo; fondo `--chat-asistente-fondo` (superficie); texto `--chat-asistente-texto` (16,0:1); borde 2 px `--chat-asistente-borde` (5,3:1); alineada a la **izquierda**; esquina inferior izquierda casi recta | Mismo criterio. Fondo y borde distintos de los de la usuaria, además del nombre. |
 | Ancho y tipografía | Texto de 18 px (`--texto-base`), interlineado 1,6, ancho máximo `--chat-burbuja-ancho`, alineado a la izquierda dentro de la burbuja, `overflow-wrap: anywhere` | Lectura cómoda y sin desbordes con nombres de medicamento largos o texto muy ancho. |
 | Texto de los mensajes | **Siempre texto plano** (ver 8.3.8). Los saltos de línea se respetan con `white-space: pre-line` | Seguridad (nada de HTML inyectado) y fidelidad. |
-| Tarjeta de fuente | Dentro de la burbuja del asistente, bajo el rótulo "Fuentes" (peso 700, 16 px): una por elemento de `fuentes`, en un `<ul>`. Cada tarjeta: fondo `--color-fondo`, borde 2 px `--color-borde-suave` (decorativo; la tarjeta no es un control), radio `--radio-md`; **nombre** del medicamento (peso 700), "Código nacional: 123456" en monoespaciada y texto suave, y enlace **"Ver detalle"** con flecha, subrayado, color `--color-primario` (7,4:1 sobre la tarjeta), alto mínimo 44 px, con texto oculto " de NOMBRE" para el lector de pantalla | Enlace real a la ruta de detalle ya existente `#/problema/{cn}` (misma pestaña, igual que el listado). Se muestra solo lo que da el contrato (`cn`, `nombre`): no se piden más datos ni se inventa un estado; el estado y las fechas están en el detalle. |
+| Tarjeta de fuente | Dentro de la burbuja del asistente, bajo el rótulo "Fuentes" (peso 700, 16 px): una por elemento de `fuentes`, en un `<ul>`. Cada tarjeta: fondo `--color-fondo`, filo de 1 px `--tarjeta-borde` (decorativo; la tarjeta no es un control), radio `--chat-fuente-radio` (12 px), sin sombra (`--elev-0`); **nombre** del medicamento (peso 700), "Código nacional: 123456" en monoespaciada y texto suave, y enlace **"Ver detalle"** con flecha, subrayado, color `--color-primario` (7,4:1 sobre la tarjeta), alto mínimo 44 px, con texto oculto " de NOMBRE" para el lector de pantalla | Enlace real a la ruta de detalle ya existente `#/problema/{cn}` (misma pestaña, igual que el listado). Se muestra solo lo que da el contrato (`cn`, `nombre`): no se piden más datos ni se inventa un estado; el estado y las fechas están en el detalle. |
 | Muchas fuentes | Se muestran las **5 primeras** y, si hay más, un botón secundario "Ver las N restantes" que las despliega en el mismo sitio y deja el foco en el primer enlace nuevo | Una burbuja con 30 tarjetas ahoga la conversación; cinco es una cifra que se abarca de un vistazo. |
 | Ejemplos de preguntas | Texto "Pruebe con:" y lista `<ul>` de **botones** (`<button type="button">`), con el estilo de los ejemplos del buscador (`--ejemplo-fondo`, `--ejemplo-texto`, `--ejemplo-borde`, píldora, mínimo 44 px de alto, el texto puede ocupar varias líneas): "¿Hay problemas con el ibuprofeno?" y "¿Cuántos problemas activos hay?". Pulsar uno **envía esa pregunta directamente** | Quien no sabe qué preguntar lo prueba con un toque; mismo patrón que en el buscador (7.2.3), así la persona ya lo conoce. Son botones y no enlaces porque ejecutan una acción en la misma página. Están siempre visibles (también con conversación en curso), porque la ayuda no debe desaparecer. |
 | Etiqueta del campo | `<label for="mensaje">` **visible** encima del campo: "Escriba su pregunta" (20 px, peso 700) | Mismo criterio que el buscador: sin `placeholder` como etiqueta. |
@@ -752,6 +1034,8 @@ Columna central de `--chat-ancho` (768 px) dentro del contenido de 960 px. Por q
 | Botón Enviar | `<button type="submit">` con texto **"Enviar"**, primario grande (56 px de alto, 20 px, peso 700, `--color-primario` / `--color-sobre-primario`), píldora. Mientras se envía: texto "Enviando...", `aria-disabled="true"` (no `disabled`, así no pierde el foco) y los clics se ignoran | Una sola acción primaria con verbo claro. `aria-disabled` evita que el foco salte a otro sitio al deshabilitarse. |
 | Borrar la conversación | Botón **secundario** "Borrar la conversación", visible solo si hay mensajes; al pulsarlo se vacía el historial, vuelve la bienvenida, se anuncia "Conversación borrada" (`role="status"`) y el foco va al campo | Privacidad en equipos compartidos (8.3.9) sin pedir confirmación: no es una acción peligrosa, solo se pierde una conversación que no estaba guardada. |
 | Enlace "Ir al campo de mensaje" | Primer elemento dentro de la conversación; visualmente oculto hasta recibir el foco (como "Saltar al contenido") | Con un historial largo, quien navega con teclado llega al campo sin recorrer todas las tarjetas. |
+
+**Forma de las piezas del asistente (2.2).** Burbujas: esquinas de 16 px (`--chat-radio-burbuja`) con una esquina de 4 px (`--chat-radio-esquina`) en el lado de quien habla, borde de 2 px, **sin sombra**. Aviso permanente: caja de 12 px con franja izquierda de 6 px. Tarjeta de bienvenida: igual que una tarjeta de listado (16 px, filo, `--elev-1`). Botón "Enviar" y ejemplos: píldoras (7.1). Campo de mensaje: 12 px de radio y 56 px de alto. Por qué sin sombra en las burbujas: dentro de una conversación, el lado, el rótulo, el icono, la esquina y el borde ya distinguen quién habla; más sombras solo ensuciarían.
 
 #### 8.3.5 Texto del aviso permanente (literal)
 
@@ -1058,7 +1342,11 @@ Por qué un catálogo: reutilizar siempre la misma palabra para lo mismo (nunca 
 - No inventar nombres para `tipo_problema` (solo los textos oficiales del apartado 7.11; para el resto, "Tipo N"), ni dar color distinto a cada tipo.
 - No poner los filtros a la vista junto al buscador ni quitar el recuento de filtros activos: el buscador es lo único protagonista y los filtros escondidos no deben perderse.
 - No copiar logotipos, colores exactos ni textos de otras marcas (referencias del inicio de este documento).
-- No usar fotos ni degradados bajo el texto.
+- No usar fotos ni degradados bajo el texto, ni mallas, franjas de color difuminado u otros fondos decorativos: solo colores planos.
+- No usar peso 300 ni más fino en ningún texto, ni espaciado negativo entre letras fuera del titular de portada (`-0.01em`).
+- No dejar que una sombra sea el único indicador de nada (hover, selección, elevación): siempre relleno, filo o borde además.
+- No hacer botones de menos de 44 px de alto aunque sean píldora, ni usar bordes de control de menos de 3:1.
+- No copiar tarjetas "destacadas" oscuras ni fondos de color crema de la referencia Stripe: nada debe parecer más importante que otra cosa por estética.
 - No escribir "Caducado" en lugar de "Vencido", ni "Indefinido", "Pendiente" o un guion donde falta la fecha de fin.
 - No atenuar (opacidad, gris) las tarjetas de problemas vencidos.
 - No usar `title` o el hover para explicar algo importante: no funcionan con teclado ni en el móvil.
@@ -1075,6 +1363,14 @@ Por qué un catálogo: reutilizar siempre la misma palabra para lo mismo (nunca 
 
 - `frontend/tokens.css` se carga **antes** que cualquier otro CSS. Tokens nuevos de la versión 2.0: `--color-realce`, `--color-primario-suave`, `--color-primario-suave-texto`, `--buscador-alto`, `--buscador-ancho`, `--buscador-radio`, `--buscador-borde`, `--ejemplo-fondo`, `--ejemplo-texto`, `--ejemplo-borde`, `--texto-2xl`, `--texto-hero`, `--peso-extra`, `--interlineado-hero`, `--espaciado-hero`, `--espacio-9`, `--radio-xl`, `--sombra-lg`. Cambian de valor: la paleta (azul eléctrico `#1F3FE0`, blancos azulados), `--radio-sm/md/lg` (más redondeados) y la sombra media. Los demás nombres no cambian, así que el CSS actual sigue funcionando (con aspecto nuevo) mientras se rehace.
 - **Tokens nuevos de la versión 2.1 (Asistente)**, todos alias de colores ya medidos: `--chat-ancho`, `--chat-burbuja-ancho`, `--chat-usuario-fondo/texto/borde`, `--chat-asistente-fondo/texto/borde`, `--chat-aviso-fondo/texto`, `--chat-radio-burbuja`, `--chat-radio-esquina`, `--chat-campo-alto-min`. No se ha tocado ningún nombre ni valor existente, y no hay colores nuevos (los contrastes están anotados en `tokens.css`). Por qué alias: un color nuevo exige medirlo y volver a justificarlo; reutilizar la paleta mantiene la web coherente.
+- **Tokens de la versión 2.2 (forma)**, sin quitar ningún nombre.
+  - **Cambian de VALOR:** `--radio-lg` (20 a 16 px), `--radio-xl` (28 a 24 px), `--sombra-sm`, `--sombra-md` y `--sombra-lg` (ahora alias de `--elev-1` y `--elev-3`, más suaves), `--espaciado-hero` (`-0.02em` a `-0.01em`). Ningún color existente cambia.
+  - **NUEVOS (colores):** `--color-primario-pulsado` (claro y oscuro), `--estado-activo-borde`, `--estado-resuelto-borde`, `--estado-aviso-borde`, `--estado-info-borde`, `--estado-error-borde` (alias del texto del estado).
+  - **NUEVOS (forma):** `--radio-xs`, `--elev-0`, `--elev-1`, `--elev-2`, `--elev-3`, `--borde-fino`, `--espacio-0`, `--separacion-tarjetas`, `--separacion-secciones`, `--separacion-botones`.
+  - **NUEVOS (componentes):** `--boton-radio`, `--boton-alto`, `--boton-alto-grande`, `--boton-padding-x`, `--boton-padding-x-grande`, `--boton-texto-fondo-hover`; `--tarjeta-fondo`, `--tarjeta-fondo-detalle`, `--tarjeta-borde`, `--tarjeta-borde-hover`, `--tarjeta-radio`, `--tarjeta-radio-interior`, `--tarjeta-sombra`, `--tarjeta-sombra-hover`, `--tarjeta-padding`, `--tarjeta-padding-ancho`; `--chip-radio`, `--chip-alto-min`, `--chip-padding-x`; `--aviso-radio`, `--aviso-borde-izq`; `--buscador-boton-alto`, `--buscador-panel-radio`, `--buscador-panel-sombra`, `--buscador-panel-borde`; `--chat-fuente-radio`.
+  - **NUEVOS (tipografía):** `--peso-cuerpo`, `--peso-etiqueta`, `--peso-titulo`, `--espaciado-normal`, `--numeros-tabulares`.
+  - Alias que ya existían y ahora apuntan a la escala: `--chat-radio-esquina` (a `--radio-xs`, mismo 4 px).
+- **Cambios de aspecto al recargar con el frontend actual** (solo por los valores de `tokens.css`, sin tocar HTML ni CSS): las tarjetas y las burbujas del asistente pasan de 20 a 16 px de radio y de una sombra mayor (`0 4px 16px`, 10 %) a una más fina y suave; el panel del buscador pasa de 28 a 24 px de radio y su sombra azul se alarga un poco y baja de intensidad (18 % a 16 %); el titular de la portada y del asistente tiene las letras una pizca más separadas. **Nada más cambia**: colores, tamaños, pesos, textos y comportamiento son los de antes. El resto de lo descrito en esta versión (tarjetas con filo y hover azul, botón "pulsado", chips con borde, cifras tabulares, cajas de aviso con borde completo, tarjetas de detalle) necesita tocar el CSS y el HTML: queda **pendiente del OK de la usuaria**.
 - Tareas para frontend (Asistente, tras el OK): ruta `#/asistente` y enlace en la cabecera con `aria-current`; vista según 8.3; la constante `API_BASE` también para `POST /api/chat`; conversación solo en memoria; todo texto con `textContent`; datos de ejemplo simulados para cada estado (8.3.6), porque la API puede no devolver 429/503 a voluntad.
 - **Aviso:** `frontend/tokens.css` ya contiene los valores nuevos; si `index.html` lo enlaza, la web actual cambia de colores en cuanto se recargue. El rediseño de pantallas (HTML y CSS propio) sigue pendiente del OK de la usuaria.
 - Tareas para frontend tras el OK: portada con buscador grande y ejemplos (7.2), bloque `<details>` "Más opciones" con recuento y "Quitar filtros", línea de tipo de problema con el texto oficial, estados nuevos (9). Tarea para backend (opcional, 7.11): campo `tipo_texto` y corregir en `docs/API.md` la frase "CIMA no publica aquí el significado".

@@ -1,13 +1,17 @@
 /* ==========================================================================
-   tokens.css - Tokens de diseño del proyecto AEMPS (versión 2.1, estilo "limpio y vivo")
-   Explicación completa de cada decisión: docs/DISENO.md
+   tokens.css - Tokens de diseño del proyecto AEMPS (versión 2.2, "limpio y vivo" + sistema de tokens)
+   Explicación completa de cada decisión: docs/DISENO.md (apartados 4 a 7 y "Referencia Stripe")
 
    Reglas de uso:
    - Los demás CSS NO deben escribir colores, tamaños o espacios "a mano":
      siempre var(--nombre). Así, cambiar un valor aquí lo cambia en toda la web.
-   - Todos los pares texto/fondo cumplen WCAG AA. Los ratios están medidos con un
-     script (fórmula de contraste de WCAG) y anotados junto a cada color.
+   - Todos los pares texto/fondo cumplen WCAG AA (el cuerpo de texto, AAA). Los ratios están
+     medidos con un script (fórmula de contraste de WCAG) y anotados junto a cada color.
+     La tabla completa (78 pares, claro y oscuro) está en docs/DISENO.md, apartado 4.4.
    - Paleta PROPIA: el azul eléctrico se eligió por su contraste, no copiando ninguna marca.
+   - Compatibilidad: ningún nombre de la versión 2.1 ha desaparecido. Los nombres nuevos de la
+     2.2 están marcados con "(NUEVO 2.2)" y los que cambian de valor con "(VALOR 2.2)".
+   - Ningún fondo decorativo: no hay degradados ni mallas, solo colores planos.
    ========================================================================== */
 
 :root {
@@ -20,13 +24,14 @@
   --color-texto:            #0E1A3A; /* texto principal: 17,1:1 sobre fondo, 16,0:1 sobre superficie, 15,0:1 sobre realce */
   --color-texto-suave:      #44506F; /* secundario: 8,0:1 sobre fondo, 7,5:1 sobre superficie, 7,0:1 sobre realce */
   --color-borde:            #5A6788; /* bordes de controles: 5,6:1 sobre fondo, 4,9:1 sobre realce (mín. 3:1) */
-  --color-borde-suave:      #D9DFEF; /* separadores decorativos (no definen un control) */
+  --color-borde-suave:      #D9DFEF; /* separadores y bordes finos de tarjetas: DECORATIVOS (no definen un control; 1,4:1) */
 
   /* ---------- Acción principal: azul eléctrico propio ---------- */
   --color-primario:         #1F3FE0; /* botón y enlaces: 7,4:1 sobre fondo, 6,9:1 sobre superficie, 6,5:1 sobre realce */
   --color-primario-hover:   #1632B8; /* al pasar el ratón: 9,6:1 con texto blanco */
-  --color-sobre-primario:   #FFFFFF; /* texto dentro del botón primario: 7,4:1 (9,6:1 en hover) */
-  --color-primario-suave:   #E4EAFF; /* relleno suave de los ejemplos clicables y del contador de filtros */
+  --color-primario-pulsado: #0F2490; /* (NUEVO 2.2) botón mientras se pulsa: 12,5:1 con texto blanco */
+  --color-sobre-primario:   #FFFFFF; /* texto dentro del botón primario: 7,4:1 (9,6:1 en hover, 12,5:1 pulsado) */
+  --color-primario-suave:   #E4EAFF; /* relleno suave de los ejemplos clicables, del contador de filtros y del hover del botón secundario */
   --color-primario-suave-texto: #1632B8; /* 8,0:1 sobre primario-suave, 9,6:1 sobre fondo */
 
   /* ---------- Foco de teclado ---------- */
@@ -46,6 +51,15 @@
   --estado-info-texto:      #0B4F8A; /* 7,3:1 */
   --estado-error-fondo:     #FDECEC; /* errores: mismo par que "activo" pero siempre con icono y texto distinto */
   --estado-error-texto:     #9B1C1C;
+
+  /* Bordes de los chips y cajas de estado (NUEVO 2.2): son ALIAS del color del texto del estado,
+     así que su contraste ya está medido (activo 7,1:1 / resuelto 6,9:1 sobre su fondo; >= 7,0:1 sobre la página).
+     Junto con la palabra y el icono, el borde sólido es la tercera señal que no depende del color. */
+  --estado-activo-borde:    var(--estado-activo-texto);
+  --estado-resuelto-borde:  var(--estado-resuelto-texto);
+  --estado-aviso-borde:     var(--estado-aviso-texto);
+  --estado-info-borde:      var(--estado-info-texto);
+  --estado-error-borde:     var(--estado-error-texto);
 
   /* Vencido: la fecha de fin prevista ya pasó (campo `vencido` de la API, independiente de `estado`).
      Violeta a propósito: no es rojo (activo/error), ni verde (resuelto), ni ámbar (aviso de datos),
@@ -68,9 +82,47 @@
   --buscador-ancho:         44rem;   /* 704 px: ancho máximo del buscador centrado */
   --buscador-radio:         var(--radio-pildora); /* forma de píldora: transmite "escribe aquí" */
   --buscador-borde:         var(--color-borde);   /* 5,6:1 sobre fondo; 4,9:1 sobre realce */
+  --buscador-boton-alto:    3.5rem;  /* (NUEVO 2.2) 56 px: el botón "Buscar" queda 4 px dentro del campo de 64 px */
+  --buscador-panel-radio:   var(--radio-xl);   /* (NUEVO 2.2) esquinas del panel que contiene el buscador */
+  --buscador-panel-sombra:  var(--elev-3);     /* (NUEVO 2.2) única sombra azulada: el buscador es lo más importante */
+  --buscador-panel-borde:   var(--color-borde-suave); /* (NUEVO 2.2) filo fino del panel (decorativo; en alto contraste sustituye a la sombra) */
   --ejemplo-fondo:          var(--color-primario-suave); /* ejemplos clicables (ibuprofeno, amoxicilina) */
   --ejemplo-texto:          var(--color-primario-suave-texto); /* 8,0:1 */
   --ejemplo-borde:          var(--color-primario);       /* 6,5:1 sobre realce: el chip se ve como botón */
+
+  /* ---------- Botones: forma de píldora (NUEVO 2.2) ----------
+     Tamaño mínimo 44 px (nunca se baja de ahí, a diferencia de los 34 px habituales de las referencias).
+     Variantes: primario (relleno), secundario (borde), texto (sin borde, subrayado).
+     Estados: normal -> hover (--color-primario-hover) -> pulsado (--color-primario-pulsado)
+              -> foco (anillo) -> deshabilitado (aria-disabled: fondo realce, texto suave). */
+  --boton-radio:            var(--radio-pildora);
+  --boton-alto:             var(--objetivo-minimo);  /* 44 px */
+  --boton-alto-grande:      3.5rem;                  /* 56 px: "Buscar" y "Enviar" */
+  --boton-padding-x:        var(--espacio-5);        /* 24 px a cada lado: la píldora respira */
+  --boton-padding-x-grande: var(--espacio-6);        /* 32 px */
+  --boton-texto-fondo-hover: var(--color-primario-suave); /* hover del botón secundario y del botón de texto */
+
+  /* ---------- Tarjetas (NUEVO 2.2): listado, detalle y fuente del asistente ----------
+     La tarjeta se delimita por RELLENO + FILO + radio; la sombra solo la acompaña (nunca es el único indicador). */
+  --tarjeta-fondo:          var(--color-superficie); /* listado y bienvenida del asistente */
+  --tarjeta-fondo-detalle:  var(--color-fondo);      /* detalle y fuente del asistente: blanco con filo */
+  --tarjeta-borde:          var(--color-borde-suave);
+  --tarjeta-borde-hover:    var(--color-primario);   /* hover: el borde cambia de color además de la sombra */
+  --tarjeta-radio:          var(--radio-lg);         /* 16 px */
+  --tarjeta-radio-interior: var(--radio-md);         /* 12 px: elementos dentro de una tarjeta o burbuja */
+  --tarjeta-sombra:         var(--elev-1);
+  --tarjeta-sombra-hover:   var(--elev-2);
+  --tarjeta-padding:        var(--espacio-4);        /* 16 px en móvil... */
+  --tarjeta-padding-ancho:  var(--espacio-5);        /* ...24 px desde 640 px (32 px en el detalle, con --espacio-6) */
+
+  /* ---------- Chips (estado, tipo, recuento): píldora ---------- */
+  --chip-radio:             var(--radio-pildora);
+  --chip-alto-min:          2rem;    /* (NUEVO 2.2) 32 px: no es un control, no necesita 44 */
+  --chip-padding-x:         var(--espacio-3);
+
+  /* ---------- Caja de aviso/error/información (NUEVO 2.2) ---------- */
+  --aviso-radio:            var(--radio-md);
+  --aviso-borde-izq:        0.375rem; /* 6 px: la franja izquierda gruesa se mantiene como señal añadida; el resto del borde es de 2 px */
 
   /* ---------- Asistente (chatbot) - v2.1 ----------
      Son ALIAS de colores ya medidos: no se ha creado ningún color nuevo, así que
@@ -94,12 +146,14 @@
   --chat-asistente-borde:   var(--color-borde);
   --chat-aviso-fondo:       var(--color-realce);         /* aviso permanente "qué es el asistente" */
   --chat-aviso-texto:       var(--color-texto);
-  --chat-radio-burbuja:     var(--radio-lg);  /* esquinas redondeadas... */
-  --chat-radio-esquina:     0.25rem;          /* ...salvo la esquina "de quien habla": forma distinta, no solo color */
+  --chat-radio-burbuja:     var(--radio-lg);  /* esquinas redondeadas (16 px en la 2.2)... */
+  --chat-radio-esquina:     var(--radio-xs);  /* ...salvo la esquina "de quien habla" (4 px): forma distinta, no solo color */
   --chat-campo-alto-min:    3.5rem;           /* 56 px: campo de mensaje cómodo (la altura crece con el texto) */
+  --chat-fuente-radio:      var(--tarjeta-radio-interior); /* (NUEVO 2.2) tarjeta de fuente dentro de la burbuja */
 
   /* ---------- Tipografía ---------- */
-  /* Fuentes del sistema: carga instantánea, sin servidores externos, muy legibles */
+  /* Fuentes del sistema: carga instantánea, sin servidores externos, muy legibles.
+     Sin fuentes propietarias ni descargas (decisión 2.2: se descarta Sohne y cualquier sustituto descargado). */
   --fuente-base:   system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --fuente-mono:   ui-monospace, "SF Mono", Menlo, Consolas, monospace; /* para códigos (CN, NRegistro) */
 
@@ -114,18 +168,25 @@
      El mínimo y el máximo están en rem, así que respeta el tamaño de letra del navegador. */
   --texto-hero: clamp(2.25rem, 1.5rem + 3.5vw, 3.75rem);
 
-  --peso-normal:    400;
-  --peso-semi:      600;
-  --peso-negrita:   700;
-  --peso-extra:     800;   /* titulares grandes: peso fuerte */
+  /* Pesos: el cuerpo NUNCA baja de 400 (no se usa el peso 300 "fino"); titulares de 600 a 800. */
+  --peso-normal:    400;   /* texto de lectura: el mínimo permitido */
+  --peso-semi:      600;   /* etiquetas, botones, enlaces de acción, rótulos */
+  --peso-negrita:   700;   /* títulos de tarjeta y de sección */
+  --peso-extra:     800;   /* titulares grandes y cifras destacadas */
+  --peso-cuerpo:    var(--peso-normal);  /* (NUEVO 2.2) nombres por función, para leer el CSS sin recordar números */
+  --peso-etiqueta:  var(--peso-semi);    /* (NUEVO 2.2) */
+  --peso-titulo:    var(--peso-negrita); /* (NUEVO 2.2) */
 
   --interlineado-texto:   1.6;  /* lectura cómoda */
   --interlineado-titulo:  1.25;
   --interlineado-hero:    1.1;  /* titulares grandes: más apretado se lee mejor */
-  --espaciado-hero:       -0.02em; /* titulares grandes: letras algo más juntas, aspecto firme */
+  --espaciado-hero:       -0.01em; /* (VALOR 2.2, antes -0.02em) solo el titular de portada, y muy poco; el resto del texto va a 0 */
+  --espaciado-normal:     0;       /* (NUEVO 2.2) todo lo demás: nunca letras apretadas en texto de lectura, etiquetas ni cifras */
+  --numeros-tabulares:    tabular-nums lining-nums; /* (NUEVO 2.2) uso: font-variant-numeric: var(--numeros-tabulares); en fechas, recuentos, "Página 2 de 5" y contadores de caracteres: las cifras ocupan el mismo ancho y las columnas se alinean */
   --ancho-lectura:        65ch; /* líneas largas cansan: límite de caracteres por línea */
 
   /* ---------- Espaciado (escala de 4 px; 1 rem = 16 px) ---------- */
+  --espacio-0:  0.125rem; /*  2 px (NUEVO 2.2): solo ajustes finos (separar icono y texto) */
   --espacio-1:  0.25rem;  /*  4 px */
   --espacio-2:  0.5rem;   /*  8 px */
   --espacio-3:  0.75rem;  /* 12 px */
@@ -136,20 +197,39 @@
   --espacio-8:  4rem;     /* 64 px */
   --espacio-9:  6rem;     /* 96 px: aire grande alrededor del buscador de la portada */
 
+  /* Espaciados con nombre por función (NUEVO 2.2): alias de la escala, para no repetir números */
+  --separacion-tarjetas:    var(--espacio-4);  /* entre tarjetas de una lista */
+  --separacion-secciones:   var(--espacio-7);  /* entre secciones de una vista */
+  --separacion-botones:     var(--espacio-2);  /* entre controles pulsables vecinos (>= 8 px) */
+
   /* ---------- Tamaños mínimos táctiles ---------- */
   --objetivo-minimo: 2.75rem; /* 44 px: alto mínimo de botones, enlaces de acción y campos */
 
-  /* ---------- Forma y profundidad ---------- */
-  --radio-sm:   0.5rem;
-  --radio-md:   0.75rem;  /* campos, botones pequeños */
-  --radio-lg:   1.25rem;  /* tarjetas: bien redondeadas */
-  --radio-xl:   1.75rem;  /* panel grande del buscador */
-  --radio-pildora: 999px; /* buscador, botón Buscar, etiquetas de estado, ejemplos */
-  --borde-grosor: 2px;    /* bordes algo gruesos: se ven mejor con baja visión */
+  /* ---------- Forma: escala de radios ----------
+     xs 4 · sm 8 · md 12 · lg 16 · xl 24 · píldora.  Uso por componente en docs/DISENO.md, apartado 6. */
+  --radio-xs:   0.25rem;  /*  4 px (NUEVO 2.2): esquina "de quien habla" en las burbujas */
+  --radio-sm:   0.5rem;   /*  8 px: casilla de verificación, detalles pequeños */
+  --radio-md:   0.75rem;  /* 12 px: campos de texto, cajas de aviso, tarjeta de fuente, selector */
+  --radio-lg:   1rem;     /* 16 px (VALOR 2.2, antes 20 px): tarjetas y burbujas */
+  --radio-xl:   1.5rem;   /* 24 px (VALOR 2.2, antes 28 px): panel grande del buscador */
+  --radio-pildora: 999px; /* botones, buscador, chips, ejemplos y etiquetas de estado */
+  --borde-grosor: 2px;    /* bordes de CONTROLES: algo gruesos, se ven mejor con baja visión */
+  --borde-fino:   1px;    /* (NUEVO 2.2) filo de tarjetas y paneles (decorativo: no define un control) */
 
-  --sombra-sm: 0 1px 2px rgba(14, 26, 58, 0.10);
-  --sombra-md: 0 4px 16px rgba(14, 26, 58, 0.10);
-  --sombra-lg: 0 8px 28px rgba(31, 63, 224, 0.18); /* solo el buscador de la portada */
+  /* ---------- Forma: escala de sombras (elevaciones) ----------
+     Regla de oro: NINGUNA sombra es el único indicador de nada. Toda superficie elevada tiene además
+     relleno propio y filo (borde); en modo de alto contraste las sombras desaparecen y el filo queda.
+     Tinta de la sombra = el azul marino del texto (no negro): sombras más limpias y coherentes. */
+  --elev-0: none;                                                   /* (NUEVO 2.2) plano: campos, chips, burbujas, fuentes */
+  --elev-1: 0 1px 3px rgba(14, 26, 58, 0.08);                       /* (NUEVO 2.2) tarjeta en reposo */
+  --elev-2: 0 8px 24px rgba(14, 26, 58, 0.08),
+            0 2px 6px rgba(14, 26, 58, 0.04);                       /* (NUEVO 2.2) tarjeta con ratón encima */
+  --elev-3: 0 12px 32px rgba(31, 63, 224, 0.16),
+            0 2px 6px rgba(14, 26, 58, 0.06);                       /* (NUEVO 2.2) solo el panel del buscador (azulada) */
+  /* Nombres antiguos conservados como alias (el frontend actual los usa): */
+  --sombra-sm: var(--elev-1);  /* (VALOR 2.2) antes 0 1px 2px, 10 % */
+  --sombra-md: var(--elev-1);  /* (VALOR 2.2) tarjetas en reposo; antes 0 4px 16px, 10 % */
+  --sombra-lg: var(--elev-3);  /* (VALOR 2.2) panel del buscador; antes 0 8px 28px azul, 18 % */
 
   /* ---------- Layout ---------- */
   --ancho-contenido: 60rem;  /* 960 px: ancho máximo del contenido */
@@ -167,6 +247,8 @@
 /* ==========================================================================
    Tema oscuro: se activa solo si el sistema del usuario lo pide.
    Se redefinen únicamente los colores y sombras; el resto no cambia.
+   En oscuro la elevación se nota sobre todo por el color de superficie (más clara que el fondo);
+   la sombra negra apenas se ve y por eso nunca es el único indicador.
    ========================================================================== */
 @media (prefers-color-scheme: dark) {
   :root {
@@ -180,6 +262,7 @@
 
     --color-primario:         #8EA6FF; /* 8,1:1 sobre fondo, 7,2:1 sobre superficie, 6,5:1 sobre realce */
     --color-primario-hover:   #B2C2FF; /* 10,8:1 sobre fondo */
+    --color-primario-pulsado: #CFDAFF; /* (NUEVO 2.2) pulsado: aún más claro; 13,5:1 con el texto oscuro del botón */
     --color-sobre-primario:   #0B1124; /* texto oscuro sobre botón claro: 8,1:1 (10,8:1 en hover) */
     --color-primario-suave:   #222E5C;
     --color-primario-suave-texto: #B2C2FF; /* 7,5:1 sobre primario-suave, 10,8:1 sobre fondo */
@@ -202,9 +285,13 @@
     --estado-vencido-texto:   #DCC8F5; /* 10,3:1 sobre su fondo */
     --estado-vencido-borde:   #A98BD6; /* 5,6:1 sobre su fondo, 6,6:1 sobre página (mín. 3:1) */
 
-    --sombra-sm: 0 1px 2px rgba(0, 0, 0, 0.5);
-    --sombra-md: 0 4px 16px rgba(0, 0, 0, 0.55);
-    --sombra-lg: 0 8px 28px rgba(0, 0, 0, 0.6);
+    /* Las sombras oscuras son negras y más intensas, porque sobre un fondo ya oscuro apenas se notan */
+    --elev-1: 0 1px 3px rgba(0, 0, 0, 0.45);
+    --elev-2: 0 8px 24px rgba(0, 0, 0, 0.45),
+              0 2px 6px rgba(0, 0, 0, 0.30);
+    --elev-3: 0 12px 32px rgba(0, 0, 0, 0.55),
+              0 2px 6px rgba(0, 0, 0, 0.30);
+    /* --sombra-sm/md/lg siguen apuntando a --elev-*, no hace falta redefinirlas */
   }
 }
 
