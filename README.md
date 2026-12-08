@@ -118,6 +118,24 @@ python3 -m http.server 5500
 
 ---
 
+## Despliegue (Vercel + GitHub Actions)
+
+La web y la API se publican juntas en **Vercel**, en el mismo dominio:
+
+- **`vercel_app.py`** es el punto de entrada para Vercel (lo indica `pyproject.toml`). Importa la API de `backend/api.py` sin cambiarla, sirve la carpeta `frontend/` en `/` y aplica valores seguros de producción: `ENABLE_DOCS=0` y `TRUST_PROXY=1`. Se pueden sobrescribir con variables de entorno en Vercel.
+- Como web y API comparten dominio, el frontend llama a `/api/...` con rutas relativas, sin CORS. En local sigue apuntando a `http://localhost:8001`.
+- La API abre `backend/aemps.db` en **solo lectura**, que es justo lo que permite el sistema de archivos de Vercel.
+
+Los datos se actualizan con **GitHub Actions** (`.github/workflows/importar.yml`):
+
+1. Cada día a las 05:17 UTC ejecuta `backend/importar.py` contra CIMA.
+2. Si la importación va bien, guarda `backend/aemps.db` en el repositorio (es la única base que se versiona).
+3. Ese commit vuelve a publicar la web en Vercel con los datos nuevos.
+
+Así se conserva el **histórico** sin pagar un disco persistente: cada versión de la base queda en el historial de git. También se puede lanzar a mano desde la pestaña *Actions*.
+
+---
+
 ## Endpoints
 
 | Método | Ruta | Descripción |
