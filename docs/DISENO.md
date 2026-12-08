@@ -1268,7 +1268,7 @@ Notas:
 | Lugar | Texto |
 |---|---|
 | Título de la web | Problemas de suministro de medicamentos |
-| Subtítulo | Información oficial de la Agencia Española de Medicamentos y Productos Sanitarios (AEMPS) |
+| Subtítulo | Datos públicos de la AEMPS · Proyecto independiente |
 | Titular de la portada | ¿Falta algún medicamento? |
 | Frase bajo el titular | Consulte los problemas de suministro comunicados por la AEMPS. |
 | Etiqueta del buscador | Buscar un medicamento |
