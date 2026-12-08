@@ -15,7 +15,8 @@ Los datos se importan a una base de datos SQLite propia y se sirven con una API 
 | Importación de datos | Python (solo librería estándar: `urllib`, `sqlite3`, `zoneinfo`) |
 | Base de datos | SQLite (`backend/aemps.db`) |
 | API | FastAPI + Uvicorn |
-| Frontend | HTML, CSS y JavaScript sin frameworks (en desarrollo) |
+| Frontend | HTML, CSS y JavaScript sin frameworks |
+| Asistente | Chatbot por reglas fijas (sin IA): solo responde con datos de la base |
 | Forma de trabajo | Claude Code con subagentes de backend, UI/UX y frontend (`.claude/agents/`) |
 
 ---
@@ -27,13 +28,24 @@ aemps-api/
 ├── backend/
 │   ├── importar.py        # Descarga todo CIMA y lo guarda en SQLite (sin duplicados)
 │   ├── api.py             # API FastAPI (solo lectura)
+│   ├── chat.py            # Motor del asistente por reglas (sin IA, sin red)
+│   ├── limites_chat.py    # Límites de tamaño y de peticiones del asistente
+│   ├── pruebas_chat.py    # Pruebas automáticas del asistente y de su seguridad
 │   ├── requirements.txt   # Dependencias de la API
-│   └── .env.example       # Plantilla de configuración (CORS)
+│   └── .env.example       # Plantilla de configuración
 ├── frontend/
-│   └── tokens.css         # Tokens de diseño: colores, tipografía, espaciado (WCAG AA)
+│   ├── index.html         # Buscador, listado, detalle y asistente
+│   ├── tokens.css         # Tokens de diseño: colores, tipografía, espaciado (WCAG AA)
+│   ├── css/estilos.css
+│   └── js/
+│       ├── app.js         # Lógica de la web (llamadas a la API, vistas)
+│       ├── asistente.js   # Pantalla del asistente
+│       └── simulado.js    # API falsa para probar sin backend (?simulado=1)
 ├── docs/
 │   ├── API.md             # Contrato de la API (fuente de verdad para backend y frontend)
-│   └── DISENO.md          # Diseño UX/UI y checklist de accesibilidad
+│   ├── DISENO.md          # Diseño UX/UI y checklist de accesibilidad
+│   ├── SEGURIDAD.md       # Auditoría de seguridad: pruebas, hallazgos y arreglos
+│   └── referencias/       # Referencias visuales usadas para el diseño
 ├── .claude/agents/        # Definición de los subagentes (backend, uiux, frontend)
 └── main.py                # Script de la fase 1: búsqueda simple y exportación a JSON
 ```
@@ -86,13 +98,23 @@ cp backend/.env.example backend/.env
 # 5. Importar los datos de la AEMPS (se puede repetir: no duplica)
 python backend/importar.py
 
-# 6. Arrancar la API
+# 6. Arrancar la API (el frontend la busca en el puerto 8001)
 cd backend
-uvicorn api:app --reload --port 8000
+uvicorn api:app --reload --port 8001
 ```
 
-- API: http://localhost:8000
-- Documentación interactiva (Swagger): http://localhost:8000/docs
+En otra terminal, el frontend:
+
+```bash
+cd frontend
+python3 -m http.server 5500
+```
+
+- Web: http://localhost:5500
+- API: http://localhost:8001
+- Documentación interactiva (Swagger): http://localhost:8001/docs (se desactiva con `ENABLE_DOCS=0`)
+
+¿Sin backend? Abre `http://localhost:5500/?simulado=1`: la web usa una API falsa en memoria con datos de ejemplo y lo avisa con un banner.
 
 ---
 
@@ -104,7 +126,7 @@ uvicorn api:app --reload --port 8000
 | `GET` | `/api/problemas` | Listado con búsqueda, filtros, orden y paginación |
 | `GET` | `/api/problemas/{cn}` | Detalle de un problema por código nacional |
 | `GET` | `/api/resumen` | Totales: activos, resueltos y activos por tipo |
-| `POST` | `/api/chat` | Reservado para el asistente (de momento responde `501`) |
+| `POST` | `/api/chat` | Asistente: responde preguntas en lenguaje natural con datos de la base |
 
 Parámetros de `GET /api/problemas`:
 
@@ -121,18 +143,27 @@ Parámetros de `GET /api/problemas`:
 Ejemplos:
 
 ```bash
-curl "http://localhost:8000/api/salud"
-curl "http://localhost:8000/api/problemas?q=ibuprofeno&estado=todos"
-curl "http://localhost:8000/api/problemas?ocultar_vencidos=true&orden=nombre"
-curl "http://localhost:8000/api/problemas/677012"
-curl "http://localhost:8000/api/resumen"
+curl "http://localhost:8001/api/salud"
+curl "http://localhost:8001/api/problemas?q=ibuprofeno&estado=todos"
+curl "http://localhost:8001/api/problemas?ocultar_vencidos=true&orden=nombre"
+curl "http://localhost:8001/api/problemas/677012"
+curl "http://localhost:8001/api/resumen"
+curl -X POST "http://localhost:8001/api/chat" \
+     -H "Content-Type: application/json" \
+     -d '{"mensaje": "¿Hay problemas con el ibuprofeno?"}'
 ```
+
+### El asistente
+
+No es una IA: es un motor de **reglas fijas** (`backend/chat.py`). Normaliza la pregunta, descarta lo que está fuera de alcance (dosis, embarazo, precios…), identifica el tipo de pregunta, consulta la base y rellena una plantilla. Cada dato de la respuesta se copia de una fila de la base, así que **no puede inventar nada**. Cuando no tiene datos, contesta siempre lo mismo: *"No tengo información sobre esto"*. El texto de las preguntas nunca se guarda ni se escribe en los logs.
 
 El contrato completo, con ejemplos de respuesta y códigos de error, está en [`docs/API.md`](docs/API.md).
 
 ---
 
 ## Seguridad
+
+El proyecto tiene una **auditoría de seguridad propia** con pruebas reales contra la API y el frontend en local: inyección SQL, XSS, CORS, valores extremos, tamaño de peticiones, etc. Están documentados los hallazgos, cómo se probó cada uno y el commit que lo arregla: [`docs/SEGURIDAD.md`](docs/SEGURIDAD.md).
 
 Medidas aplicadas en el código:
 
@@ -147,6 +178,16 @@ Medidas aplicadas en el código:
 - **HTTPS verificado** al descargar de CIMA. La verificación de certificados nunca se desactiva.
 - **Importación atómica**: si algo falla a mitad, la transacción se deshace y la base queda como estaba.
 - **Frontend**: los datos se pintan como texto, nunca con `innerHTML`, para evitar XSS.
+- **CORS validado al arrancar**: si `CORS_ORIGINS` contiene `*` o un valor raro, la API no arranca.
+- **Cabeceras de seguridad** en todas las respuestas (`nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`).
+- **Límites del asistente**: mensaje de 2 a 300 caracteres, cuerpo máximo de 2 KB y límite de peticiones por IP y global (`429` con `Retry-After`).
+- **Respuestas de error sin eco**: los errores no devuelven el texto enviado por el usuario.
+
+Pruebas automáticas del asistente (incluyen las de seguridad):
+
+```bash
+./venv/bin/python backend/pruebas_chat.py
+```
 
 ---
 
@@ -156,10 +197,12 @@ Medidas aplicadas en el código:
 - [x] **Fase 2. Base de datos**: esquema SQLite e importador con histórico
 - [x] **Fase 3. API REST**: FastAPI con contrato documentado
 - [x] **Diseño UX/UI**: pantallas, accesibilidad y tokens (`docs/DISENO.md`, `frontend/tokens.css`)
-- [ ] **Fase 4. Frontend**: buscador, listado y detalle en HTML/CSS/JS
-- [ ] **Fase 5. Asistente**: primero por reglas, con el motor preparado para añadir IA después
-- [ ] **Seguridad**: pruebas de pentesting propias contra la API
+- [x] **Fase 4. Frontend**: buscador, listado, detalle y modo simulado en HTML/CSS/JS
+- [x] **Fase 5. Asistente**: por reglas fijas, con límites y pruebas automáticas
+- [x] **Auditoría de seguridad** propia contra la API y el frontend (`docs/SEGURIDAD.md`)
+- [ ] **Despliegue**: API y web públicas con HTTPS, siguiendo las recomendaciones de `docs/SEGURIDAD.md`
 - [ ] **Observatorio**: importación diaria programada para construir la serie histórica
+- [ ] **Asistente con IA**: sustituir el motor de reglas por un modelo, repitiendo la revisión de seguridad
 
 ---
 
