@@ -27,7 +27,10 @@
 
 // ÚNICA dirección de la API. Si cambia el puerto, se toca solo esta línea.
 // (docs/API.md dice 8000, pero la API de la usuaria corre en 8001.)
-const API_BASE = "http://localhost:8001";
+// En local (Live Server o http.server en otro puerto) la API está en el 8001.
+// Publicada, la API y la web comparten dominio, así que basta con rutas relativas (/api/...).
+const EN_LOCAL = ["localhost", "127.0.0.1"].includes(location.hostname) && location.port !== "8001";
+const API_BASE = EN_LOCAL ? "http://localhost:8001" : "";
 
 const TAMANIO_PAGINA = 20;        // resultados por página que pedimos a la API
 const MIN_LETRAS = 2;             // mínimo de letras para buscar (igual que la API)

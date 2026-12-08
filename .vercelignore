@@ -1,0 +1,12 @@
+# Lo que no hace falta subir a Vercel (no forma parte de la web ni de la API)
+venv/
+.venv/
+__pycache__/
+.env
+backend/.env
+.claude/
+.github/
+docs/
+main.py
+ibuprofeno.json
+backend/pruebas_chat.py

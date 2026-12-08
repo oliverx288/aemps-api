@@ -1,0 +1,18 @@
+# Configuracion para el despliegue en Vercel.
+# En local se sigue instalando con: pip install -r backend/requirements.txt
+# (las versiones de aqui deben coincidir con las de backend/requirements.txt).
+
+[project]
+name = "aemps-api"
+version = "1.0.0"
+description = "Observatorio de Desabastecimientos de Medicamentos (datos de la AEMPS)"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi==0.162.5",
+    "uvicorn==0.54.0",
+    "python-dotenv==1.2.4",
+]
+
+[tool.vercel]
+# Vercel busca la variable `app` en ./vercel_app.py
+entrypoint = "vercel_app:app"
