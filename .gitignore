@@ -4,3 +4,5 @@
 __pycache__/
 venv/
 *.json
+# Excepcion: la base de datos SI se versiona (la actualiza a diario .github/workflows/importar.yml)
+!backend/aemps.db

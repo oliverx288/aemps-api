@@ -1,0 +1,53 @@
+# Importacion diaria de los datos de la AEMPS (CIMA).
+#
+# Cada dia ejecuta backend/importar.py y guarda backend/aemps.db en el repositorio.
+# Asi la base conserva el historico (los problemas que desaparecen de CIMA quedan
+# marcados como resueltos, no se borran) y cada commit vuelve a publicar la web en Vercel.
+#
+# Tambien se puede lanzar a mano: pestaña Actions > "Importar datos de la AEMPS" > Run workflow.
+
+name: Importar datos de la AEMPS
+
+on:
+  schedule:
+    - cron: "17 5 * * *"   # todos los dias a las 05:17 UTC (06:17 / 07:17 en Madrid)
+  workflow_dispatch:
+
+# Solo el permiso minimo necesario: escribir en el repo para guardar la base.
+permissions:
+  contents: write
+
+# Nunca dos importaciones a la vez.
+concurrency:
+  group: importar-aemps
+  cancel-in-progress: false
+
+jobs:
+  importar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Descargar el repositorio
+        uses: actions/checkout@v4
+
+      - name: Preparar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      # importar.py solo usa la libreria estandar: no hace falta instalar nada.
+      # Si la descarga falla o los datos no cuadran, termina con error y no toca la base.
+      - name: Importar de CIMA
+        run: python backend/importar.py
+
+      - name: Guardar la base en el repositorio
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add backend/aemps.db
+          if git diff --cached --quiet; then
+            echo "Sin cambios en la base."
+          else
+            git commit -m "datos: importación diaria de CIMA ($(date -u +%Y-%m-%d))"
+            git push
+          fi
